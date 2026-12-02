@@ -6,6 +6,7 @@ import { ApiError, apiFetch, toQuery, type ApiInit } from './http'
 import type {
   AdminCoupon,
   AdminProduct,
+  AdminReview,
   CouponPayload,
   InventorySummary,
   AdminOrderDetail,
@@ -22,6 +23,7 @@ import type {
   Paginated,
   ProductFilters,
   ProductPayload,
+  ReviewStatus,
   ShipmentInfo,
   StockMovement,
   StockMovementType,
@@ -153,3 +155,16 @@ export const updateCoupon = (id: string, body: Partial<CouponPayload>) =>
   adminFetch<AdminCoupon>(`/admin/coupons/${id}`, { method: 'PATCH', body })
 
 export const deleteCoupon = (id: string) => adminFetch<void>(`/admin/coupons/${id}`, { method: 'DELETE' })
+
+// ─── Avaliações ───────────────────────────────────────────────────────────────
+
+export const REVIEWS_PAGE_SIZE = 30
+
+export const listReviews = ({ status, page = 1 }: { status?: ReviewStatus; page?: number }) =>
+  adminFetch<Paginated<AdminReview> & { counts: Record<ReviewStatus, number> }>(
+    `/admin/reviews${toQuery({ status, page, pageSize: REVIEWS_PAGE_SIZE })}`,
+  )
+
+/** Aprovar (aparece no anúncio do produto) ou recusar (fica só no painel) */
+export const moderateReview = (id: string, status: Exclude<ReviewStatus, 'pendente'>) =>
+  adminFetch<void>(`/admin/reviews/${id}`, { method: 'PATCH', body: { status } })

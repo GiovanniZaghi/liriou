@@ -6,6 +6,7 @@ import type { CatalogProduct } from '@/lib/api/types'
 import { cn } from '@/lib/utils'
 import { CloseButton, Dialog } from './dialog'
 import { PriceTag } from './product-card-view'
+import { ProductReviews } from './product-reviews'
 import { useStore } from './store-provider'
 import { btnPrimary } from './styles'
 
@@ -76,6 +77,7 @@ export function ProductModal({ product }: { product: CatalogProduct }) {
           >
             {product.inStock ? 'Adicionar à Sacola' : 'Esgotado no momento'}
           </button>
+          <ProductReviews slug={product.slug} />
         </div>
       </div>
     </Dialog>

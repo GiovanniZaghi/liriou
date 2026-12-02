@@ -1,6 +1,6 @@
 'use client'
 
-import { Menu, Package, Search, ShoppingBag, Sparkles, X } from 'lucide-react'
+import { Menu, Search, ShoppingBag, Sparkles, UserRound, X } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
 import { useStore } from './store-provider'
@@ -62,10 +62,9 @@ export function StoreHeader() {
             <Link
               href="/meus-pedidos"
               aria-label="Meus pedidos"
-              title="Meus pedidos"
               className="rounded-full p-2 text-grafite transition-colors hover:bg-algodao"
             >
-              <Package className="size-4" aria-hidden />
+              <UserRound className="size-4" aria-hidden />
             </Link>
             <button
               type="button"
@@ -98,9 +97,6 @@ export function StoreHeader() {
                   {item.label}
                 </Link>
               ))}
-              <Link href="/meus-pedidos" onClick={closeMenu} className="text-grafite">
-                Meus pedidos
-              </Link>
             </nav>
           </div>
         )}

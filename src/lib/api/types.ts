@@ -493,12 +493,14 @@ export interface CouponPayload {
 /** Recebido → Pago → Separando → Enviado → Entregue (ou Cancelado) */
 export type FulfillmentStage = 'recebido' | 'pago' | 'separando' | 'enviado' | 'entregue' | 'cancelado'
 
+export type ReviewStatus = 'pendente' | 'aprovada' | 'recusada'
+
 export interface CustomerOrder {
   number: number
   status: OrderStatus
   stage: FulfillmentStage
   total: number
-  items: { name: string; quantity: number; image: string }[]
+  items: { name: string; quantity: number; image: string; colorName: string | null; colorHex: string | null }[]
   shipping: { label: string; pickup: boolean; deliveryDays: number | null }
   tracking: {
     number: string | null
@@ -506,13 +508,50 @@ export interface CustomerOrder {
     lastEvent: { at: string; description: string; location: string } | null
   } | null
   giftWrap: boolean
-  city: string | null
-  state: string | null
+  address: {
+    cep: string
+    street: string
+    number: string
+    complement: string | null
+    district: string
+    city: string
+    state: string
+    recipient: string
+  }
+  /** Avaliação enviada (só depois de Entregue) */
+  review: { rating: number; comment: string | null; status: ReviewStatus; createdAt: string } | null
   deliveredAt: string | null
   createdAt: string
 }
 
-export interface CustomerOrdersLookup {
+export interface CustomerOrdersResponse {
   firstName: string | null
   orders: CustomerOrder[]
+}
+
+export interface CustomerLoginResponse {
+  accessToken: string
+  expiresAt: string
+  firstName: string
+}
+
+// ─── Avaliações ───────────────────────────────────────────────────────────────
+
+export interface AdminReview {
+  id: string
+  orderId: string
+  orderNumber: number
+  customerName: string
+  rating: number
+  comment: string | null
+  status: ReviewStatus
+  products: { name: string; image: string }[]
+  moderatedAt: string | null
+  createdAt: string
+}
+
+export interface ProductReviews {
+  average: number | null
+  count: number
+  reviews: { id: string; authorName: string; rating: number; comment: string | null; createdAt: string }[]
 }
