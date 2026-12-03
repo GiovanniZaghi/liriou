@@ -3,10 +3,11 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, unstable_rethrow } from 'next/navigation'
 import { dashBtn, PageHeader, pageShell } from '@/components/dashboard/page-header'
-import { DeliveredButton } from '@/components/dashboard/pedidos/delivered-button'
+import { EditItemsDialog } from '@/components/dashboard/pedidos/edit-items-dialog'
 import { FulfillmentBadge, OrderStatusBadge } from '@/components/dashboard/pedidos/order-badges'
+import { HiddenBadge, QueueButtons } from '@/components/dashboard/pedidos/queue-buttons'
 import { ShipmentCard } from '@/components/dashboard/pedidos/shipment-card'
-import { getOrder, getShipment } from '@/lib/api/admin'
+import { getOrder, getShipment, listOrderProductOptions } from '@/lib/api/admin'
 import { ApiError } from '@/lib/api/http'
 import { formatBirthday, formatBRL, formatDateTime, formatPhone } from '@/lib/format'
 import { maskCpf } from '@/lib/masks'
@@ -22,7 +23,7 @@ export default async function PedidoDetalhePage({ params }: { params: Params }) 
   const { id } = await params
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound()
 
-  const [order, shipment] = await Promise.all([
+  const [order, shipment, products] = await Promise.all([
     getOrder(id).catch((err) => {
       if (err instanceof ApiError && err.status === 404) notFound()
       throw err
@@ -32,6 +33,12 @@ export default async function PedidoDetalhePage({ params }: { params: Params }) 
       unstable_rethrow(err)
       console.error('[envio]', err)
       return null
+    }),
+    // Só alimenta o seletor da edição de itens
+    listOrderProductOptions().catch((err) => {
+      unstable_rethrow(err)
+      console.error('[produtos]', err)
+      return []
     }),
   ])
 
@@ -57,13 +64,34 @@ export default async function PedidoDetalhePage({ params }: { params: Params }) 
         }
       />
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="space-y-6">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-6">
           <section className="rounded-[20px] border border-linho bg-white">
             <header className="flex flex-wrap items-center justify-between gap-2 border-b border-linho px-5 py-4">
-              <h2 className="text-[16px] font-semibold text-noite-900">Itens</h2>
-              <OrderStatusBadge status={order.status} />
+              <div className="flex items-center gap-2">
+                <h2 className="text-[16px] font-semibold text-noite-900">Itens</h2>
+                <OrderStatusBadge status={order.status} />
+                <HiddenBadge hiddenAt={order.hiddenAt} />
+              </div>
+              {order.status !== 'cancelado' && (
+                <EditItemsDialog
+                  key={order.itemsEditedAt ?? 'original'}
+                  orderId={order.id}
+                  orderNumber={order.number}
+                  items={order.items}
+                  totals={order.totals}
+                  couponCode={order.couponCode}
+                  products={products}
+                  paid={order.status === 'pago'}
+                  hasShipment={Boolean(order.shipment)}
+                />
+              )}
             </header>
+            {order.itemsEditedAt && (
+              <p className="border-b border-linho bg-leite px-5 py-2.5 text-[13px] text-musgo">
+                Itens alterados no painel em {formatDateTime(new Date(order.itemsEditedAt))}.
+              </p>
+            )}
             {order.giftWrap && (
               <p className="flex items-center gap-2 border-b border-linho bg-rubor/5 px-5 py-3 text-[14px] font-semibold text-rubor">
                 🎁 Enviar com embalagem de Natal
@@ -77,7 +105,13 @@ export default async function PedidoDetalhePage({ params }: { params: Params }) 
                     <Link href={`/dashboard/estoque/${i.productId}`} className="block truncate font-medium text-noite-900 hover:underline">
                       {i.name}
                     </Link>
-                    <span className="text-[12px] text-musgo">
+                    <span className="flex flex-wrap items-center gap-x-1.5 text-[12px] text-musgo">
+                      {i.colorName && (
+                        <span className="inline-flex items-center gap-1 font-medium text-tinta">
+                          {i.colorHex && <span className="size-2.5 rounded-full border border-black/10" style={{ background: i.colorHex }} aria-hidden />}
+                          {i.colorName} ·
+                        </span>
+                      )}
                       {i.sku} · {i.quantity} × {formatBRL(i.unitPrice)}
                     </span>
                   </div>
@@ -132,22 +166,31 @@ export default async function PedidoDetalhePage({ params }: { params: Params }) 
           </section>
         </div>
 
-        <aside className="space-y-4">
-          {order.status === 'pago' && (
-            <Card title="Entrega à cliente">
+        <aside className="min-w-0 space-y-4">
+          <Card title="Fila de pedidos">
+            {order.status === 'pago' && (
               <div className="mb-3 flex items-center gap-2 text-[13px] text-musgo">
                 Etapa que a cliente vê: <FulfillmentBadge stage={order.stage} />
               </div>
-              {order.deliveredAt ? (
-                <p className="mb-3 text-[13px] text-musgo">
-                  Entregue em {formatDateTime(new Date(order.deliveredAt))}. O pedido está em “Ocultos”.
-                </p>
-              ) : (
-                <p className="mb-3 text-[13px] text-musgo">Quando a cliente receber, marque aqui: o pedido sai da fila principal.</p>
-              )}
-              <DeliveredButton orderId={order.id} delivered={Boolean(order.deliveredAt)} size="md" />
-            </Card>
-          )}
+            )}
+            <p className="mb-3 text-[13px] text-musgo">
+              {order.hiddenAt
+                ? `Oculto em ${formatDateTime(new Date(order.hiddenAt))}: fora da fila e dos números do painel.`
+                : order.deliveredAt
+                  ? `Entregue em ${formatDateTime(new Date(order.deliveredAt))}. O pedido está em “Ocultos”.`
+                  : order.status === 'pago'
+                    ? 'Quando a cliente receber, marque como entregue: o pedido sai da fila principal.'
+                    : 'Pedido de teste? Oculte para limpar a fila. Dá para desocultar depois.'}
+            </p>
+            <QueueButtons
+              orderId={order.id}
+              orderNumber={order.number}
+              status={order.status}
+              deliveredAt={order.deliveredAt}
+              hiddenAt={order.hiddenAt}
+              size="md"
+            />
+          </Card>
           <Card title="Cliente">
             <dl className="space-y-1.5">
               <Field label="Nome" value={c.name} />

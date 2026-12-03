@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { dashControl, PageHeader, pageShell } from '@/components/dashboard/page-header'
-import { EyeOff } from 'lucide-react'
 import { Pagination } from '@/components/dashboard/pagination'
 import { OrdersTable } from '@/components/dashboard/pedidos/orders-table'
 import { getOrdersSummary, listOrders, ORDERS_PAGE_SIZE } from '@/lib/api/admin'
@@ -24,7 +23,7 @@ export default async function PedidosPage({ searchParams }: { searchParams: Sear
     hidden: params.ocultos === '1' || undefined,
     page: Math.max(1, Number(params.page) || 1),
   }
-  const hasFilters = Boolean(filters.q || filters.status || filters.toShip || filters.hidden)
+  const searching = Boolean(filters.q || filters.status || filters.toShip)
 
   const [summary, orders] = await Promise.all([getOrdersSummary(), listOrders(filters)])
 
@@ -35,28 +34,52 @@ export default async function PedidosPage({ searchParams }: { searchParams: Sear
       <SummaryTiles summary={summary} filters={filters} />
 
       <section aria-labelledby="pedidos-titulo" className="mt-10">
+        <nav aria-label="Fila de pedidos" className="mb-5 flex gap-2">
+          {[
+            { href: '/dashboard/pedidos', label: 'Ativos', active: !filters.hidden, count: null },
+            { href: '/dashboard/pedidos?ocultos=1', label: 'Ocultos', active: Boolean(filters.hidden), count: summary.hidden },
+          ].map((t) => (
+            <Link
+              key={t.label}
+              href={t.href}
+              aria-current={t.active ? 'page' : undefined}
+              className={cn(
+                'inline-flex h-10 items-center gap-2 rounded-full border-[1.5px] px-4 text-[14px] font-medium',
+                t.active ? 'border-noite-900 bg-noite-900 text-leite' : 'border-linho bg-white text-tinta hover:border-noite-900',
+              )}
+            >
+              {t.label}
+              {t.count !== null && <span className="tabular-nums opacity-70">{formatNumber(t.count)}</span>}
+            </Link>
+          ))}
+        </nav>
+
         <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 id="pedidos-titulo" className="font-serif text-[32px] leading-none text-noite-900">
-              {filters.hidden ? 'Ocultos (entregues)' : filters.toShip ? 'A enviar' : filters.status ? ORDER_STATUS_OPTIONS.find((o) => o.value === filters.status)?.label : 'Todos os pedidos'}
+              {filters.hidden
+                ? 'Ocultos'
+                : filters.toShip
+                  ? 'A enviar'
+                  : filters.status
+                    ? ORDER_STATUS_OPTIONS.find((o) => o.value === filters.status)?.label
+                    : 'Fila de pedidos'}
             </h2>
             <p className="mt-1 text-[14px] text-musgo">
               {formatNumber(orders.meta.total)} {orders.meta.total === 1 ? 'pedido' : 'pedidos'}
-              {hasFilters ? ' com os filtros atuais' : ''} · mais recentes primeiro
+              {searching ? ' com os filtros atuais' : ''} · mais recentes primeiro
             </p>
-            <Link
-              href={filters.hidden ? '/dashboard/pedidos' : '/dashboard/pedidos?ocultos=1'}
-              className="mt-2 inline-flex items-center gap-1.5 text-[13px] font-medium text-musgo underline hover:text-noite-900"
-            >
-              <EyeOff className="size-3.5" aria-hidden />
-              {filters.hidden ? 'Voltar para a fila' : `Ver ocultos (${formatNumber(summary.hidden)})`}
-            </Link>
+            <p className="mt-1 max-w-[520px] text-[13px] text-musgo">
+              {filters.hidden
+                ? 'Entregues e ocultados à mão (ex.: testes). Use “Desocultar” para devolver à fila.'
+                : 'Entregues e ocultos saem daqui. Ocultos (testes) também não contam nos números acima.'}
+            </p>
           </div>
 
           <form role="search" className="flex flex-wrap items-center gap-2">
             <label className="sr-only" htmlFor="pedidos-busca">Buscar por número, nome, e-mail, telefone ou CPF</label>
             <input id="pedidos-busca" name="q" type="search" defaultValue={filters.q}
-              placeholder="Nº do pedido, nome, e-mail, CPF" className={`${dashControl} w-full sm:w-[300px]`} />
+              placeholder={filters.hidden ? 'Buscar nos ocultos' : 'Nº do pedido, nome, e-mail, CPF'} className={`${dashControl} w-full sm:w-[300px]`} />
             <label className="sr-only" htmlFor="pedidos-status">Status</label>
             <select id="pedidos-status" name="status" defaultValue={filters.status ?? ''} className={`${dashControl} cursor-pointer pr-8`}>
               <option value="">Todos os status</option>
@@ -67,15 +90,21 @@ export default async function PedidosPage({ searchParams }: { searchParams: Sear
             <button type="submit" className="h-11 cursor-pointer rounded-full bg-noite-900 px-5 text-[14px] font-semibold text-leite hover:bg-noite-800">
               Filtrar
             </button>
-            {hasFilters && (
-              <Link href="/dashboard/pedidos" className="px-2 text-[14px] text-musgo underline hover:text-rubor">Limpar</Link>
+            {searching && (
+              <Link href={filters.hidden ? '/dashboard/pedidos?ocultos=1' : '/dashboard/pedidos'} className="px-2 text-[14px] text-musgo underline hover:text-rubor">Limpar</Link>
             )}
           </form>
         </div>
 
         <OrdersTable
           rows={orders.data}
-          emptyMessage={filters.hidden ? 'Nenhum pedido oculto. Pedidos marcados como entregues aparecem aqui.' : undefined}
+          emptyMessage={
+            filters.hidden
+              ? filters.q || filters.status
+                ? 'Nenhum pedido oculto com esses filtros.'
+                : 'Nenhum pedido oculto. Pedidos entregues ou ocultados aparecem aqui.'
+              : undefined
+          }
         />
         <Pagination
           basePath="/dashboard/pedidos"

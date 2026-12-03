@@ -405,8 +405,10 @@ export interface AdminOrderRow {
   shipment: { status: string; trackingNumber: string | null } | null
   /** Etapa que a cliente vê */
   stage: FulfillmentStage
-  /** Entregue / recebido pela cliente (oculto da fila) */
+  /** Entregue / recebido pela cliente (sai da fila) */
   deliveredAt: string | null
+  /** Ocultado à mão (ex.: teste): sai da fila e dos indicadores */
+  hiddenAt: string | null
   createdAt: string
 }
 
@@ -415,10 +417,46 @@ export interface AdminOrderDetail extends AdminOrderRow {
   shippingAddress: Order['shippingAddress']
   shippingLabel: string
   couponCode: string | null
-  items: { productId: string; name: string; sku: string; image: string; unitPrice: number; quantity: number; lineTotal: number }[]
+  items: {
+    productId: string
+    name: string
+    sku: string
+    image: string
+    unitPrice: number
+    quantity: number
+    lineTotal: number
+    /** Cor do produto no estoque (o nome nem sempre traz a cor) */
+    colorName: string | null
+    colorHex: string | null
+  }[]
   totals: { subtotal: number; discount: number; shipping: number; total: number }
   payments: { id: string; method: PaymentMethod; status: PaymentStatus; statusDetail: string; amount: number; installments: number; createdAt: string }[]
+  /** Última troca de itens feita no dashboard */
+  itemsEditedAt: string | null
   updatedAt: string
+}
+
+/** Resultado (ou prévia) da troca de itens de um pedido */
+export interface OrderItemsEdit {
+  saved: boolean
+  items: Omit<AdminOrderDetail['items'][number], 'colorName' | 'colorHex'>[]
+  totals: AdminOrderDetail['totals']
+  previousTotal: number
+  /** Positivo = cobrar da cliente; negativo = devolver */
+  difference: number
+}
+
+/** Produto que pode entrar num pedido (seletor da edição) */
+export interface OrderProductOption {
+  id: string
+  name: string
+  sku: string
+  price: number
+  imageUrl: string
+  colorName: string | null
+  colorHex: string | null
+  stock: number
+  isActive: boolean
 }
 
 export interface OrdersSummary {
@@ -431,7 +469,7 @@ export interface OrdersSummary {
   paidValue: number
   awaitingValue: number
   today: number
-  /** Entregues (aba Ocultos) */
+  /** Na aba Ocultos (entregues + ocultados à mão) */
   hidden: number
 }
 
@@ -439,7 +477,7 @@ export interface OrderFilters {
   q?: string
   status?: OrderStatus
   toShip?: boolean
-  /** Só os ocultos (entregues) */
+  /** Aba Ocultos (entregues + ocultados à mão) */
   hidden?: boolean
   page?: number
 }

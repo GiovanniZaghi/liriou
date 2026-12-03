@@ -16,6 +16,8 @@ import type {
   CustomerRow,
   JourneyFunnel,
   OrderFilters,
+  OrderItemsEdit,
+  OrderProductOption,
   OrdersSummary,
   Lead,
   LeadFilters,
@@ -127,8 +129,25 @@ export const getOrder = (id: string) => adminFetch<AdminOrderDetail>(`/admin/ord
 /** Check "Entregue / Recebido pela cliente" (oculta da fila) */
 export const markOrderDelivered = (id: string) => adminFetch<void>(`/admin/orders/${id}/delivered`, { method: 'POST' })
 
-/** Desocultar (desfaz o entregue) */
-export const unhideOrder = (id: string) => adminFetch<void>(`/admin/orders/${id}/delivered`, { method: 'DELETE' })
+/** Ocultar da fila (ex.: pedido de teste), sem marcar como entregue */
+export const hideOrder = (id: string) => adminFetch<void>(`/admin/orders/${id}/hidden`, { method: 'POST' })
+
+/** Desocultar: volta para a fila ativa (desfaz oculto e entregue) */
+export const unhideOrder = (id: string) => adminFetch<void>(`/admin/orders/${id}/hidden`, { method: 'DELETE' })
+
+/** Troca de itens com recálculo do valor. dryRun = só a prévia. */
+export const replaceOrderItems = (id: string, items: { productId: string; quantity: number }[], dryRun: boolean) =>
+  adminFetch<OrderItemsEdit>(`/admin/orders/${id}/items`, { method: 'PUT', body: { items, dryRun } })
+
+/** Produtos para o seletor da edição (todo o estoque, ativos primeiro) */
+export async function listOrderProductOptions(): Promise<OrderProductOption[]> {
+  const res = await adminFetch<Paginated<AdminProduct>>(`/admin/products${toQuery({ page: 1, pageSize: 100 })}`)
+  return res.data
+    .map(({ id, name, sku, price, imageUrl, colorName, colorHex, stock, isActive }) => ({
+      id, name, sku, price, imageUrl, colorName, colorHex, stock, isActive,
+    }))
+    .sort((a, b) => Number(b.isActive) - Number(a.isActive) || a.name.localeCompare(b.name, 'pt-BR'))
+}
 
 // ─── Envios (Frenet) ──────────────────────────────────────────────────────────
 
