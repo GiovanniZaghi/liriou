@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { formatBRL } from '@/lib/format'
 import { maskCep } from '@/lib/masks'
 import { cn } from '@/lib/utils'
+import { KitContentsList } from './kit-contents-list'
 import { Dialog } from './dialog'
 import { ShippingQuotePicker } from './shipping-quote-picker'
 import { useStore } from './store-provider'
@@ -88,29 +89,33 @@ export function CartDrawer() {
           </div>
         ) : (
           items.map((item) => (
-            <div key={item.productId} className="flex items-center justify-between gap-4 py-4">
+            <div key={item.key} className="flex items-center justify-between gap-4 py-4">
               <div className="size-14 shrink-0 overflow-hidden rounded-xl border border-borda bg-algodao">
                 <img src={item.image} alt="" className="size-full object-cover" />
               </div>
               <div className="flex-1">
                 <h3 className="text-xs font-medium text-grafite">{item.name}</h3>
+                {item.colorName && !item.contents && <p className="text-[11px] text-cinza">{item.colorName}</p>}
+                {item.contents && <KitContentsList contents={item.contents} className="mt-1 text-[11px] text-cinza" />}
                 <p className="mt-0.5 text-xs font-semibold text-salvia">{formatBRL(item.unitPrice)}</p>
-                {!item.available && <p className="mt-0.5 text-[10px] text-rubor">Estoque insuficiente para esta quantidade</p>}
+                {!item.available && (
+                  <p className="mt-0.5 text-[10px] text-rubor">{item.notice ?? 'Estoque insuficiente para esta quantidade'}</p>
+                )}
                 <div className="mt-2 flex items-center gap-3">
-                  <QtyButton label={`Diminuir ${item.name}`} onClick={() => store.updateQty(item.productId, -1)}>
+                  <QtyButton label={`Diminuir ${item.name}`} onClick={() => store.updateQty(item.key, -1)}>
                     <Minus className="size-3" aria-hidden />
                   </QtyButton>
                   <span className="text-xs font-medium" aria-label={`Quantidade: ${item.quantity}`}>
                     {item.quantity}
                   </span>
-                  <QtyButton label={`Aumentar ${item.name}`} onClick={() => store.updateQty(item.productId, 1)}>
+                  <QtyButton label={`Aumentar ${item.name}`} onClick={() => store.updateQty(item.key, 1)}>
                     <Plus className="size-3" aria-hidden />
                   </QtyButton>
                 </div>
               </div>
               <button
                 type="button"
-                onClick={() => store.removeFromCart(item.productId)}
+                onClick={() => store.removeFromCart(item.key)}
                 aria-label={`Remover ${item.name}`}
                 className="p-2 text-cinza hover:text-rubor"
               >

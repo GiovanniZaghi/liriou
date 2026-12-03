@@ -5,6 +5,7 @@ import { maskCep } from '@/lib/masks'
 import { cn } from '@/lib/utils'
 import { Stars } from '../stars'
 import { ReviewForm } from './review-form'
+import { KitContentsList } from '../kit-contents-list'
 
 /** Pedido da cliente: andamento, itens/cores, endereço e (após a entrega) avaliação. */
 export function OrderCard({ order: o }: { order: CustomerOrder }) {
@@ -38,14 +39,15 @@ export function OrderCard({ order: o }: { order: CustomerOrder }) {
           <section>
             <h3 className="mb-2 text-[11px] font-semibold tracking-wider text-cinza uppercase">Itens</h3>
             <ul className="space-y-2">
-              {o.items.map((i) => (
-                <li key={i.name} className="flex items-center gap-3">
+              {o.items.map((i, idx) => (
+                <li key={`${i.name}-${idx}`} className="flex items-center gap-3">
                   <img src={i.image} alt="" className="size-12 shrink-0 rounded-xl border border-borda object-cover" />
                   <div className="min-w-0 text-sm">
                     <p className="text-grafite">
                       {i.name} <span className="text-cinza">×{i.quantity}</span>
                     </p>
-                    {i.colorName && (
+                    {i.kitContents && <KitContentsList contents={i.kitContents} className="mt-0.5 text-[12px] text-cinza" />}
+                    {i.colorName && !i.kitContents && (
                       <p className="flex items-center gap-1.5 text-[12px] text-cinza">
                         {i.colorHex && (
                           <span className="size-3 rounded-full border border-grafite/20" style={{ backgroundColor: i.colorHex }} aria-hidden />

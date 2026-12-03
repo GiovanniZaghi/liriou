@@ -4,7 +4,7 @@ import { createContext, use, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { cartApi } from '@/lib/api/cart'
 import { ApiError } from '@/lib/api/http'
-import type { Cart, CatalogProduct, StoreSettings } from '@/lib/api/types'
+import type { Cart, CatalogProduct, KitSelection, StoreSettings } from '@/lib/api/types'
 import type { Reel } from '@/lib/content'
 
 /**
@@ -41,9 +41,11 @@ interface StoreContextValue {
   count: number
   /** Há alteração da sacola em andamento */
   pending: boolean
-  addToCart: (productId: string, opts?: { openCart?: boolean }) => void
-  updateQty: (productId: string, delta: number) => void
-  removeFromCart: (productId: string) => void
+  /** Kit com escolha de cores: passe `selections` (uma cor por unidade de cada parte "escolha") */
+  addToCart: (productId: string, opts?: { openCart?: boolean; selections?: KitSelection[] }) => void
+  /** `key` = items[].key da sacola */
+  updateQty: (key: string, delta: number) => void
+  removeFromCart: (key: string) => void
   /** null = aplicado; texto = motivo da recusa */
   applyCoupon: (code: string) => Promise<string | null>
   removeCoupon: () => void
@@ -159,8 +161,7 @@ export function StoreProvider({ products, settings, children }: StoreProviderPro
     return run
   }
 
-  const quantityOf = (c: Cart | null, productId: string) =>
-    c?.items.find((i) => i.productId === productId)?.quantity ?? 0
+  const quantityOf = (c: Cart | null, key: string) => c?.items.find((i) => i.key === key)?.quantity ?? 0
 
   const value: StoreContextValue = {
     dialog,
@@ -177,18 +178,18 @@ export function StoreProvider({ products, settings, children }: StoreProviderPro
     count: cart?.itemCount ?? 0,
     pending: pendingCount > 0,
 
-    addToCart(productId, { openCart = false } = {}) {
+    addToCart(productId, { openCart = false, selections = [] } = {}) {
       if (openCart) setDialog({ type: 'cart' })
-      void mutate((id) => cartApi.addItem(id, productId, 1))
+      void mutate((id) => cartApi.addItem(id, productId, 1, selections))
     },
-    updateQty(productId, delta) {
+    updateQty(key, delta) {
       void mutate((id, current) => {
-        const next = quantityOf(current, productId) + delta
-        return next > 0 ? cartApi.setQuantity(id, productId, next) : cartApi.removeItem(id, productId)
+        const next = quantityOf(current, key) + delta
+        return next > 0 ? cartApi.setQuantity(id, key, next) : cartApi.removeItem(id, key)
       })
     },
-    removeFromCart(productId) {
-      void mutate((id) => cartApi.removeItem(id, productId))
+    removeFromCart(key) {
+      void mutate((id) => cartApi.removeItem(id, key))
     },
     async applyCoupon(code) {
       let reason = 'Cupom inválido.'
@@ -235,6 +236,7 @@ export function useStore() {
 const ERROR_MESSAGES: Record<string, string> = {
   INSUFFICIENT_STOCK: 'Não temos essa quantidade em estoque no momento.',
   PRODUCT_UNAVAILABLE: 'Este produto está indisponível no momento.',
+  CART_LINE_NOT_FOUND: 'Este item já tinha saído da sacola.',
 }
 
 function showCartError(err: unknown) {

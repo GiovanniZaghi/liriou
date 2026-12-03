@@ -7,6 +7,7 @@ import { editOrderItemsAction } from '@/app/actions/orders'
 import type { AdminOrderDetail, OrderItemsEdit, OrderProductOption } from '@/lib/api/types'
 import { formatBRL } from '@/lib/format'
 import { cn } from '@/lib/utils'
+import { KitContentsList } from '../../loja/kit-contents-list'
 import { dashBtn } from '../page-header'
 
 const MAX_QTY = 99
@@ -28,10 +29,32 @@ interface Line {
   key: number
   productId: string
   quantity: number
+  /** Linha que já estava no pedido (mantém preço e cores do kit enquanto o produto não mudar) */
+  lineKey?: string
+  originalProductId?: string
+  /** Kit com cores escolhidas pela cliente: dá para mudar a quantidade ou remover, não trocar o produto */
+  locked: boolean
+  kitContents?: AdminOrderDetail['items'][number]['kitContents']
 }
 
 const toLines = (items: AdminOrderDetail['items']): Line[] =>
-  items.map((i, idx) => ({ key: idx, productId: i.productId, quantity: i.quantity }))
+  items.map((i, idx) => ({
+    key: idx,
+    productId: i.productId,
+    quantity: i.quantity,
+    lineKey: i.lineKey,
+    originalProductId: i.productId,
+    locked: Boolean(i.kitContents?.some((c) => c.chosen)),
+    kitContents: i.kitContents,
+  }))
+
+/** O que vai para a API: a linha antiga é reconhecida pela lineKey (só se o produto não foi trocado) */
+const toPayload = (lines: Line[]) =>
+  lines.map((l) => ({
+    productId: l.productId,
+    quantity: l.quantity,
+    ...(l.lineKey && l.productId === l.originalProductId ? { lineKey: l.lineKey } : {}),
+  }))
 
 const sameLines = (a: Line[], b: Line[]) =>
   a.length === b.length && a.every((l, i) => l.productId === b[i].productId && l.quantity === b[i].quantity)
@@ -87,7 +110,7 @@ export function EditItemsDialog({ orderId, orderNumber, items, totals, couponCod
     const id = ++seq.current
     setCalculating(true)
     const t = setTimeout(async () => {
-      const res = await editOrderItemsAction(orderId, lines.map(({ productId, quantity }) => ({ productId, quantity })), true)
+      const res = await editOrderItemsAction(orderId, toPayload(lines), true)
       if (id !== seq.current) return
       setCalculating(false)
       if (res.ok) {
@@ -107,7 +130,7 @@ export function EditItemsDialog({ orderId, orderNumber, items, totals, couponCod
     const used = new Set(lines.map((l) => l.productId))
     const first = products.find((p) => !used.has(p.id) && p.isActive) ?? products.find((p) => !used.has(p.id))
     if (!first) return toast.error('Todos os produtos já estão no pedido.')
-    setLines((ls) => [...ls, { key: nextKey.current++, productId: first.id, quantity: 1 }])
+    setLines((ls) => [...ls, { key: nextKey.current++, productId: first.id, quantity: 1, locked: false }])
   }
 
   const open = () => {
@@ -118,7 +141,7 @@ export function EditItemsDialog({ orderId, orderNumber, items, totals, couponCod
 
   const save = () =>
     startSaving(async () => {
-      const res = await editOrderItemsAction(orderId, lines.map(({ productId, quantity }) => ({ productId, quantity })), false)
+      const res = await editOrderItemsAction(orderId, toPayload(lines), false)
       if (!res.ok) {
         toast.error(res.error)
         return
@@ -157,7 +180,7 @@ export function EditItemsDialog({ orderId, orderNumber, items, totals, couponCod
           <ul className="space-y-3">
             {lines.map((l, idx) => {
               const opt = options.get(l.productId)
-              const usedElsewhere = new Set(lines.filter((x) => x.key !== l.key).map((x) => x.productId))
+              const usedElsewhere = new Set(lines.filter((x) => x.key !== l.key && !x.locked).map((x) => x.productId))
               return (
                 <li key={l.key} className="rounded-2xl border border-linho bg-white p-3">
                   <div className="flex items-start gap-3">
@@ -167,18 +190,28 @@ export function EditItemsDialog({ orderId, orderNumber, items, totals, couponCod
                         {opt?.colorHex && <span className="size-3 rounded-full border border-black/10" style={{ background: opt.colorHex }} aria-hidden />}
                         Item {idx + 1}
                       </label>
-                      <select
-                        id={`item-${orderId}-${l.key}`}
-                        value={l.productId}
-                        onChange={(e) => update(l.key, { productId: e.target.value })}
-                        className="h-11 w-full min-w-0 cursor-pointer truncate rounded-xl border-[1.5px] border-linho bg-white px-3 text-[14px] outline-none focus:border-noite-900"
-                      >
-                        {[...options.values()].map((o) => (
-                          <option key={o.id} value={o.id} disabled={usedElsewhere.has(o.id)}>
-                            {o.label}
-                          </option>
-                        ))}
-                      </select>
+                      {l.locked ? (
+                        <div id={`item-${orderId}-${l.key}`} className="text-[14px]">
+                          <p className="font-medium text-noite-900">{opt?.label.split(' — ')[0]}</p>
+                          {l.kitContents && (
+                            <KitContentsList contents={l.kitContents} chosenLabel="escolha da cliente" className="mt-1 text-[12px] text-musgo" />
+                          )}
+                          <p className="mt-1 text-[11px] text-musgo">Cores escolhidas pela cliente: mude a quantidade ou remova.</p>
+                        </div>
+                      ) : (
+                        <select
+                          id={`item-${orderId}-${l.key}`}
+                          value={l.productId}
+                          onChange={(e) => update(l.key, { productId: e.target.value })}
+                          className="h-11 w-full min-w-0 cursor-pointer truncate rounded-xl border-[1.5px] border-linho bg-white px-3 text-[14px] outline-none focus:border-noite-900"
+                        >
+                          {[...options.values()].map((o) => (
+                            <option key={o.id} value={o.id} disabled={usedElsewhere.has(o.id)}>
+                              {o.label}
+                            </option>
+                          ))}
+                        </select>
+                      )}
                     </div>
                   </div>
                   <div className="mt-2 flex items-center justify-between gap-3">

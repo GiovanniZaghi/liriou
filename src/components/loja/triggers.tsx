@@ -23,3 +23,9 @@ export function AddToCartButton({ productId, openCart = true, ...props }: AddToC
   const { addToCart } = useStore()
   return <button type="button" onClick={() => addToCart(productId, { openCart })} {...props} />
 }
+
+/** Kit em que a cliente escolhe as cores: abre o produto para escolher antes de ir para a sacola. */
+export function ChooseKitColorsButton({ productId, ...props }: Omit<ComponentProps<'button'>, 'onClick'> & { productId: string }) {
+  const { openDialog } = useStore()
+  return <button type="button" onClick={() => openDialog({ type: 'product', productId })} {...props} />
+}

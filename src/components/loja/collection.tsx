@@ -1,18 +1,22 @@
 import { ArrowRight } from 'lucide-react'
 import Link from 'next/link'
 import type { CatalogProduct } from '@/lib/api/types'
+import { groupIntoFamilies, kitHasChoices, preferredVariant } from '@/lib/families'
 import { KIT_TAG_TONES, KitCardView } from './product-card-view'
 import { ProductCard } from './product-card'
 import { SectionTitle } from './section-title'
 import { btnOutline, btnSmall, sectionPad } from './styles'
-import { AddToCartButton } from './triggers'
+import { AddToCartButton, ChooseKitColorsButton } from './triggers'
 
 /** Destaques na home: os primeiros da ordem do dashboard. A coleção inteira fica em /vitrine. */
 const HOME_HIGHLIGHTS = 8
 
 export function Collection({ products }: { products: CatalogProduct[] }) {
-  // Esgotados não ocupam vaga de destaque (se houver disponíveis suficientes)
-  const highlights = [...products].sort((a, b) => Number(b.inStock) - Number(a.inStock)).slice(0, HOME_HIGHLIGHTS)
+  // Um card por modelo; esgotados não ocupam vaga de destaque (se houver disponíveis suficientes)
+  const families = groupIntoFamilies(products)
+  const highlights = [...families]
+    .sort((a, b) => Number(preferredVariant(b.variants).inStock) - Number(preferredVariant(a.variants).inStock))
+    .slice(0, HOME_HIGHLIGHTS)
 
   return (
     <section id="colecao" aria-labelledby="colecao-titulo" className={`mx-auto max-w-7xl scroll-mt-20 ${sectionPad}`}>
@@ -29,14 +33,14 @@ export function Collection({ products }: { products: CatalogProduct[] }) {
       ) : (
         <>
           <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
-            {highlights.map((p, i) => (
-              <ProductCard key={p.id} product={p} index={i % 4} />
+            {highlights.map((family, i) => (
+              <ProductCard key={family.key} family={family} index={i % 4} />
             ))}
           </div>
           <div data-reveal className="mt-12 text-center">
             <Link href="/vitrine" className={btnOutline}>
               Ver toda a vitrine
-              {products.length > highlights.length && <span className="text-cinza">({products.length} produtos)</span>}
+              {families.length > highlights.length && <span className="text-cinza">({families.length} produtos)</span>}
               <ArrowRight className="size-4" aria-hidden />
             </Link>
           </div>
@@ -72,9 +76,15 @@ export function Kits({ products }: { products: CatalogProduct[] }) {
               tone={KIT_TAG_TONES[i % KIT_TAG_TONES.length]}
               action={
                 product.inStock ? (
-                  <AddToCartButton productId={product.id} className={btnSmall}>
-                    Garantir Kit
-                  </AddToCartButton>
+                  kitHasChoices(product) ? (
+                    <ChooseKitColorsButton productId={product.id} className={btnSmall}>
+                      Escolher cores
+                    </ChooseKitColorsButton>
+                  ) : (
+                    <AddToCartButton productId={product.id} className={btnSmall}>
+                      Garantir Kit
+                    </AddToCartButton>
+                  )
                 ) : (
                   <span className="text-xs font-medium text-cinza">Esgotado</span>
                 )

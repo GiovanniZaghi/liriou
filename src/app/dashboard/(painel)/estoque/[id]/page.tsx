@@ -1,13 +1,14 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { DeleteProductButton } from '@/components/dashboard/estoque/delete-product-button'
+import { KitComponentsEditor } from '@/components/dashboard/estoque/kit-components-editor'
 import { MovementsTable } from '@/components/dashboard/estoque/movements-table'
 import { ProductForm } from '@/components/dashboard/estoque/product-form'
 import { StockBadge } from '@/components/dashboard/estoque/products-table'
 import { StockMovementDialog } from '@/components/dashboard/estoque/stock-movement-dialog'
 import { FlashToast } from '@/components/dashboard/flash-toast'
 import { PageHeader, pageShell } from '@/components/dashboard/page-header'
-import { getProduct, listStockMovements } from '@/lib/api/admin'
+import { getKitComposition, getProduct, listAllProducts, listProductGroups, listStockMovements } from '@/lib/api/admin'
 import { getStoreSettings } from '@/lib/api/catalog'
 import { ApiError } from '@/lib/api/http'
 
@@ -29,6 +30,16 @@ export default async function ProdutoPage({ params, searchParams }: { params: Pa
     listStockMovements(id),
     getStoreSettings(),
   ])
+
+  // Kit: itens (peças fixas e partes com escolha de cor)
+  const kit =
+    product.category === 'kit'
+      ? await Promise.all([getKitComposition(id), listAllProducts(), listProductGroups()]).then(([composition, all, groups]) => ({
+          composition,
+          products: all.filter((p) => p.category !== 'kit'),
+          groups,
+        }))
+      : null
 
   const flash = flags.criado
     ? product.isActive
@@ -60,6 +71,16 @@ export default async function ProdutoPage({ params, searchParams }: { params: Pa
 
       {/* key: remonta o formulário com os dados novos depois de salvar/movimentar */}
       <ProductForm key={product.updatedAt} product={product} installments={settings.installments} />
+
+      {kit && (
+        <KitComponentsEditor
+          key={kit.composition.components.map((c) => c.id).join()}
+          kitId={product.id}
+          composition={kit.composition}
+          products={kit.products}
+          groups={kit.groups}
+        />
+      )}
 
       <div className="mt-6 lg:max-w-[calc(100%-404px)]">
         <MovementsTable rows={movements.data} total={movements.meta.total} />

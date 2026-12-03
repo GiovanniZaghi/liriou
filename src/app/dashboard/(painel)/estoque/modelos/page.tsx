@@ -1,0 +1,102 @@
+import { Plus, Sparkles } from 'lucide-react'
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { dashBtn, PageHeader, pageShell } from '@/components/dashboard/page-header'
+import { listAllProducts, listProductGroups } from '@/lib/api/admin'
+import { suggestModels } from '@/lib/model-suggestions'
+
+export const metadata: Metadata = { title: 'Modelos e cores · Estoque' }
+export const dynamic = 'force-dynamic'
+
+export default async function ModelosPage() {
+  const [groups, products] = await Promise.all([listProductGroups(), listAllProducts()])
+  const byId = new Map(products.map((p) => [p.id, p]))
+  const grouped = new Set(groups.flatMap((g) => g.productIds))
+  const suggestions = suggestModels(products, grouped)
+
+  return (
+    <main className={pageShell}>
+      <PageHeader
+        title="Modelos e cores"
+        description="Junte as cores de um mesmo produto num card só na vitrine, com seletor de cor. Estoque, preço e foto continuam por cor."
+        breadcrumb={[{ href: '/dashboard/estoque', label: 'Estoque' }]}
+        actions={
+          <Link href="/dashboard/estoque/modelos/novo" className={dashBtn.primary}>
+            <Plus className="size-4" aria-hidden /> Novo modelo
+          </Link>
+        }
+      />
+
+      {suggestions.length > 0 && (
+        <section aria-labelledby="sugestoes" className="mb-8 rounded-[20px] border border-folha/30 bg-folha/5 p-5">
+          <h2 id="sugestoes" className="flex items-center gap-2 text-[15px] font-semibold text-noite-900">
+            <Sparkles className="size-4 text-folha" aria-hidden /> Sugestões
+          </h2>
+          <p className="mt-1 text-[13px] text-musgo">Produtos soltos com o mesmo começo de nome. Confira as cores antes de salvar.</p>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {suggestions.map((s) => (
+              <li key={s.name}>
+                <Link
+                  href={`/dashboard/estoque/modelos/novo?nome=${encodeURIComponent(s.name)}`}
+                  className="inline-flex h-10 items-center gap-2 rounded-full border-[1.5px] border-folha bg-white px-4 text-[14px] font-medium text-noite-900 hover:bg-folha hover:text-white"
+                >
+                  <span className="flex -space-x-1" aria-hidden>
+                    {s.products.slice(0, 5).map((p) => (
+                      <span key={p.id} className="size-3.5 rounded-full border border-white" style={{ background: p.colorHex ?? '#ddd' }} />
+                    ))}
+                  </span>
+                  Criar “{s.name}” · {s.products.length} cores
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {groups.length === 0 ? (
+        <div className="rounded-[20px] border border-linho bg-white px-6 py-14 text-center text-[14px] text-musgo">
+          Nenhum modelo ainda. Cada cor aparece como um produto separado na vitrine.
+        </div>
+      ) : (
+        <ul className="grid gap-4 md:grid-cols-2">
+          {groups.map((g) => {
+            const colors = g.productIds.flatMap((id) => byId.get(id) ?? [])
+            const soldOut = colors.filter((c) => c.stock <= 0).length
+            return (
+              <li key={g.id} className="rounded-[20px] border border-linho bg-white p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h2 className="font-serif text-[24px] leading-tight text-noite-900">{g.name}</h2>
+                    <p className="text-[13px] text-musgo">
+                      {colors.length} {colors.length === 1 ? 'cor' : 'cores'}
+                      {soldOut > 0 && <span className="text-rubor"> · {soldOut} sem estoque</span>}
+                    </p>
+                  </div>
+                  <Link href={`/dashboard/estoque/modelos/${g.id}`} className={`${dashBtn.ghost} border border-linho`}>
+                    Editar
+                  </Link>
+                </div>
+                <ul className="mt-3 flex flex-wrap gap-1.5">
+                  {colors.map((c) => (
+                    <li
+                      key={c.id}
+                      title={`${c.colorName ?? c.name} · ${c.stock} em estoque`}
+                      className="flex items-center gap-1.5 rounded-full bg-leite py-1 pr-2.5 pl-1 text-[12px] text-tinta"
+                    >
+                      <span
+                        className="size-4 rounded-full border border-black/10"
+                        style={{ background: c.colorHex ?? '#ddd', opacity: c.stock > 0 && c.isActive ? 1 : 0.35 }}
+                        aria-hidden
+                      />
+                      {c.colorName ?? c.name}
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </main>
+  )
+}

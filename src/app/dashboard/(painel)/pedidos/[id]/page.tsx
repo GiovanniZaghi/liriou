@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { notFound, unstable_rethrow } from 'next/navigation'
 import { dashBtn, PageHeader, pageShell } from '@/components/dashboard/page-header'
 import { EditItemsDialog } from '@/components/dashboard/pedidos/edit-items-dialog'
+import { KitContentsList } from '@/components/loja/kit-contents-list'
 import { FulfillmentBadge, OrderStatusBadge } from '@/components/dashboard/pedidos/order-badges'
 import { HiddenBadge, QueueButtons } from '@/components/dashboard/pedidos/queue-buttons'
 import { ShipmentCard } from '@/components/dashboard/pedidos/shipment-card'
@@ -99,7 +100,7 @@ export default async function PedidoDetalhePage({ params }: { params: Params }) 
             )}
             <ul className="divide-y divide-linho/70">
               {order.items.map((i) => (
-                <li key={i.productId} className="flex items-center gap-4 px-5 py-3">
+                <li key={i.lineKey} className="flex items-center gap-4 px-5 py-3">
                   <img src={i.image} alt="" className="size-14 shrink-0 rounded-xl border border-linho object-cover" />
                   <div className="min-w-0 flex-1">
                     <Link href={`/dashboard/estoque/${i.productId}`} className="block truncate font-medium text-noite-900 hover:underline">
@@ -114,6 +115,14 @@ export default async function PedidoDetalhePage({ params }: { params: Params }) 
                       )}
                       {i.sku} · {i.quantity} × {formatBRL(i.unitPrice)}
                     </span>
+                    {i.kitContents && (
+                      <div className="mt-1.5 rounded-lg bg-leite px-2.5 py-1.5 text-[12px] text-tinta">
+                        <p className="mb-0.5 font-semibold text-noite-900">
+                          Separar{i.quantity > 1 ? ` (por kit, ${i.quantity} kits)` : ''}:
+                        </p>
+                        <KitContentsList contents={i.kitContents} chosenLabel="escolha da cliente" />
+                      </div>
+                    )}
                   </div>
                   <span className="font-semibold tabular-nums">{formatBRL(i.lineTotal)}</span>
                 </li>

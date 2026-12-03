@@ -173,7 +173,7 @@ export function ProductForm({ product, installments }: ProductFormProps) {
         </Card>
 
         {isKit && (
-          <Card title="Detalhes do kit" description="Aparece na seção “Rituais Completos” da loja.">
+          <Card title="Detalhes do kit" description="Aparece na seção “Rituais Completos” da loja. Depois de salvar, monte os itens do kit no cartão “Itens do kit”.">
             <div className="grid gap-4 sm:grid-cols-2">
               <Input label="Etiqueta" name="kitTag" value={v.kitTag} error={err('kitTag')} maxLength={40}
                 placeholder="Mais desejado" onChange={(x) => set('kitTag', x)} />
@@ -181,7 +181,7 @@ export function ProductForm({ product, installments }: ProductFormProps) {
                 placeholder="Economize R$ 10,00" onChange={(x) => set('kitNote', x)} />
             </div>
             <Input label="Conteúdo" name="kitContents" value={v.kitContents} error={err('kitContents')} maxLength={300}
-              placeholder="Contém: 1 Touca + 1 Scrunchie" onChange={(x) => set('kitContents', x)} />
+              placeholder="Contém: 1 Touca + 1 Scrunchie (usado só enquanto o kit não tem itens cadastrados)" onChange={(x) => set('kitContents', x)} />
             <Textarea label="Benefícios (um por linha)" name="kitPerks" value={v.kitPerks} error={err('kitPerks')} rows={3}
               onChange={(x) => set('kitPerks', x)} />
           </Card>

@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react'
-import type { CatalogProduct, KitDetails } from '@/lib/api/types'
+import type { CatalogKitComponent, CatalogProduct, KitDetails } from '@/lib/api/types'
 import { formatBRL } from '@/lib/format'
 import { discountPercent } from '@/lib/products'
 import { cn } from '@/lib/utils'
@@ -9,9 +9,28 @@ export type ProductCardData = Pick<
   'name' | 'price' | 'compareAtPrice' | 'colorName' | 'badge' | 'image' | 'hoverImage' | 'inStock'
 >
 
+/** Bolinha de cor do seletor */
+export interface ColorSwatch {
+  id: string
+  label: string
+  colorHex: string | null
+  inStock: boolean
+}
+
+/** Quantas bolinhas cabem no card; o resto vira "+N" (abre o produto com todas) */
+const CARD_SWATCHES = 7
+
 interface ProductCardViewProps {
   product: ProductCardData
   installments: number
+  /** Nome do card (modelo). Padrão: nome do produto */
+  title?: string
+  /** Cores do modelo (2+ = mostra o seletor) */
+  swatches?: ColorSwatch[]
+  selectedId?: string
+  onSelect?: (id: string) => void
+  /** Texto do botão (ex.: "Escolher cores" nos kits com escolha) */
+  addLabel?: string
   onOpen?: () => void
   onAdd?: () => void
   className?: string
@@ -23,7 +42,22 @@ interface ProductCardViewProps {
  * Visual do card da vitrine, sem dependência da sacola.
  * Usado pela loja (ProductCard) e pela pré-visualização do estoque no dashboard.
  */
-export function ProductCardView({ product, installments, onOpen, onAdd, className, ...rest }: ProductCardViewProps) {
+export function ProductCardView({
+  product,
+  installments,
+  title,
+  swatches = [],
+  selectedId,
+  onSelect,
+  addLabel = 'Adicionar',
+  onOpen,
+  onAdd,
+  className,
+  ...rest
+}: ProductCardViewProps) {
+  const name = title ?? product.name
+  const hasColors = swatches.length > 1
+  const hidden = swatches.length - CARD_SWATCHES
   return (
     <article
       {...rest}
@@ -32,7 +66,7 @@ export function ProductCardView({ product, installments, onOpen, onAdd, classNam
         className,
       )}
     >
-      <button type="button" onClick={onOpen} className="text-left" aria-label={`Ver detalhes: ${product.name}`}>
+      <button type="button" onClick={onOpen} className="text-left" aria-label={`Ver detalhes: ${name}`}>
         <div className="relative h-80 w-full overflow-hidden rounded-2xl bg-algodao">
           {(product.badge || !product.inStock) && (
             <span className="absolute top-3 left-3 z-10 rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-grafite uppercase shadow-sm backdrop-blur-md">
@@ -55,10 +89,34 @@ export function ProductCardView({ product, installments, onOpen, onAdd, classNam
           )}
         </div>
         <div className="mt-4">
-          <h3 className="text-sm font-medium text-grafite transition-colors group-hover:text-salvia">{product.name}</h3>
-          {product.colorName && <p className="mt-1 text-xs text-cinza">{product.colorName}</p>}
+          <h3 className="text-sm font-medium text-grafite transition-colors group-hover:text-salvia">{name}</h3>
+          {hasColors ? (
+            <p className="mt-1 text-xs text-cinza">
+              {swatches.length} cores · <span className="text-grafite">{swatches.find((s) => s.id === selectedId)?.label}</span>
+            </p>
+          ) : (
+            product.colorName && <p className="mt-1 text-xs text-cinza">{product.colorName}</p>
+          )}
         </div>
       </button>
+
+      {hasColors && (
+        <div role="radiogroup" aria-label={`Cor de ${name}`} className="mt-3 flex flex-wrap items-center gap-1.5">
+          {swatches.slice(0, CARD_SWATCHES).map((s) => (
+            <SwatchButton key={s.id} swatch={s} selected={s.id === selectedId} onSelect={() => onSelect?.(s.id)} />
+          ))}
+          {hidden > 0 && (
+            <button
+              type="button"
+              onClick={onOpen}
+              className="h-7 rounded-full px-2 text-[11px] font-medium text-cinza hover:text-grafite"
+              aria-label={`Ver as outras ${hidden} cores`}
+            >
+              +{hidden}
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="mt-6 flex items-center justify-between gap-3">
         <div>
@@ -73,10 +131,47 @@ export function ProductCardView({ product, installments, onOpen, onAdd, classNam
           disabled={!product.inStock}
           className="rounded-full bg-algodao px-4 py-2.5 text-xs font-medium text-grafite transition-all hover:bg-salvia hover:text-white disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-algodao disabled:hover:text-grafite"
         >
-          {product.inStock ? 'Adicionar' : 'Esgotado'}
+          {product.inStock ? addLabel : 'Esgotado'}
         </button>
       </div>
     </article>
+  )
+}
+
+/** Bolinha de cor (radio). Esgotada fica riscada, mas dá para escolher e ver que está esgotada. */
+export function SwatchButton({
+  swatch,
+  selected,
+  onSelect,
+  size = 'sm',
+}: {
+  swatch: ColorSwatch
+  selected: boolean
+  onSelect: () => void
+  size?: 'sm' | 'md'
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      aria-label={`${swatch.label}${swatch.inStock ? '' : ' (esgotada)'}`}
+      title={`${swatch.label}${swatch.inStock ? '' : ' · esgotada'}`}
+      onClick={onSelect}
+      className={cn(
+        'relative grid shrink-0 place-items-center rounded-full border-2 transition-shadow',
+        size === 'sm' ? 'size-7' : 'size-10',
+        selected ? 'border-grafite shadow-[0_0_0_2px_white_inset]' : 'border-transparent hover:border-borda',
+      )}
+    >
+      <span
+        className={cn('rounded-full border border-black/10', size === 'sm' ? 'size-5' : 'size-8', !swatch.inStock && 'opacity-40')}
+        style={{ backgroundColor: swatch.colorHex ?? '#E8E1D9' }}
+      />
+      {!swatch.inStock && (
+        <span className="pointer-events-none absolute inset-0 m-auto h-[2px] w-[70%] rotate-45 rounded bg-grafite/60" aria-hidden />
+      )}
+    </button>
   )
 }
 
@@ -87,7 +182,7 @@ interface KitCardViewProps {
   name: string
   price: number
   compareAtPrice?: number | null
-  kit: KitDetails
+  kit: KitDetails & { components?: CatalogKitComponent[] }
   tone?: string
   /** Botão de compra (a loja passa o da sacola; a pré-visualização, um estático) */
   action: React.ReactNode
@@ -104,7 +199,43 @@ export function KitCardView({ name, price, compareAtPrice, kit, tone = KIT_TAG_T
           <span className={`${tone} rounded-full px-3 py-1 text-[10px] font-semibold text-grafite uppercase`}>{kit.tag}</span>
         )}
         <h3 className="mt-4 font-serif text-2xl text-grafite">{name}</h3>
-        {kit.contents && <p className="mt-2 text-xs text-cinza">{kit.contents}</p>}
+        {kit.components?.length ? (
+          <ul className="mt-3 space-y-1.5 text-xs text-grafite" aria-label="O que vem no kit">
+            {kit.components.map((c) => (
+              <li key={c.id} className="flex items-center gap-2">
+                {c.kind === 'fixed' ? (
+                  <>
+                    <span
+                      className="size-3 shrink-0 rounded-full border border-black/10"
+                      style={{ backgroundColor: c.product.colorHex ?? '#E8E1D9' }}
+                      aria-hidden
+                    />
+                    <span>
+                      <strong className="font-semibold">{c.quantity}×</strong> {c.product.name}
+                      {c.product.colorName && !c.product.name.includes(c.product.colorName) && (
+                        <span className="text-cinza"> · {c.product.colorName}</span>
+                      )}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="flex shrink-0 -space-x-1" aria-hidden>
+                      {c.options.slice(0, 3).map((o) => (
+                        <span key={o.id} className="size-3 rounded-full border border-white" style={{ backgroundColor: o.colorHex ?? '#E8E1D9' }} />
+                      ))}
+                    </span>
+                    <span>
+                      <strong className="font-semibold">{c.quantity}×</strong> {c.group.name}{' '}
+                      <span className="text-salvia">· você escolhe {c.quantity === 1 ? 'a cor' : 'as cores'}</span>
+                    </span>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          kit.contents && <p className="mt-2 text-xs text-cinza">{kit.contents}</p>
+        )}
         {kit.perks.length > 0 && (
           <ul className="mt-6 space-y-2 text-xs text-grafite">
             {kit.perks.map((perk) => (

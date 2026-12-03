@@ -120,7 +120,14 @@ export function PaymentStep({ orderId }: { orderId: string }) {
         </div>
 
         <OrderSummary
-          items={order.items.map((i) => ({ key: i.productId, name: i.name, image: i.image, quantity: i.quantity, lineTotal: i.lineTotal }))}
+          items={order.items.map((i) => ({
+            key: i.lineKey ?? i.productId,
+            name: i.name,
+            image: i.image,
+            quantity: i.quantity,
+            lineTotal: i.lineTotal,
+            contents: i.kitContents,
+          }))}
           subtotal={order.totals.subtotal}
           discount={order.totals.discount}
           couponCode={order.couponCode}

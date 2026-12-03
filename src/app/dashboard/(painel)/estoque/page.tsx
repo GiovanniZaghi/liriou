@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react'
+import { Palette, Plus } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { InventoryTiles } from '@/components/dashboard/estoque/inventory-tiles'
@@ -36,9 +36,14 @@ export default async function EstoquePage({ searchParams }: { searchParams: Sear
         title="Estoque"
         description="Produtos, quantidades e o que aparece na vitrine da loja."
         actions={
-          <Link href="/dashboard/estoque/novo" className={dashBtn.primary}>
-            <Plus className="size-4" aria-hidden /> Novo produto
-          </Link>
+          <>
+            <Link href="/dashboard/estoque/modelos" className={dashBtn.outline}>
+              <Palette className="size-4" aria-hidden /> Modelos e cores
+            </Link>
+            <Link href="/dashboard/estoque/novo" className={dashBtn.primary}>
+              <Plus className="size-4" aria-hidden /> Novo produto
+            </Link>
+          </>
         }
       />
 

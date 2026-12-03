@@ -9,6 +9,42 @@ export interface KitDetails {
   note: string
 }
 
+/** Peça ou cor como a vitrine mostra */
+export interface CatalogSwatch {
+  id: string
+  name: string
+  colorName: string | null
+  colorHex: string | null
+  image: string
+  inStock: boolean
+}
+
+/** Parte do kit: peça fixa ou "a cliente escolhe a cor" de um modelo */
+export type CatalogKitComponent =
+  | { id: string; quantity: number; kind: 'fixed'; product: CatalogSwatch }
+  | { id: string; quantity: number; kind: 'choice'; group: { slug: string; name: string }; options: CatalogSwatch[] }
+
+/** Kit na vitrine: textos de apoio + o que vem dentro (vazio em kits sem itens cadastrados) */
+export type CatalogKit = KitDetails & { components: CatalogKitComponent[] }
+
+/** Cor escolhida para uma unidade de uma parte do kit */
+export interface KitSelection {
+  componentId: string
+  productId: string
+}
+
+/** Peça dentro de um kit (sacola/pedido) */
+export interface KitContentLine {
+  productId?: string
+  name: string
+  colorName: string | null
+  colorHex: string | null
+  image?: string
+  quantity: number
+  /** true = cor escolhida pela cliente */
+  chosen: boolean
+}
+
 export interface CatalogProduct {
   id: string
   slug: string
@@ -24,7 +60,9 @@ export interface CatalogProduct {
   image: string
   hoverImage: string
   gallery: string[]
-  kit: KitDetails | null
+  /** Modelo que junta as cores num card só (null = produto solto) */
+  group: { slug: string; name: string } | null
+  kit: CatalogKit | null
   inStock: boolean
   /** ISO; ausente em respostas de versões antigas da API */
   createdAt?: string
@@ -59,6 +97,8 @@ export interface StoreSettings {
 }
 
 export interface CartItem {
+  /** Chave da linha (para alterar/remover). Item comum = id do produto */
+  key: string
   productId: string
   slug: string
   name: string
@@ -69,6 +109,11 @@ export interface CartItem {
   lineTotal: number
   /** false quando o estoque atual não cobre a quantidade */
   available: boolean
+  /** Por que o item não pode seguir (ex.: cor do kit esgotou) */
+  notice: string | null
+  selections: KitSelection[]
+  /** O que vem em 1 kit (null = item comum) */
+  contents: KitContentLine[] | null
 }
 
 export interface Cart {
@@ -264,7 +309,16 @@ export interface Order {
   shippingOption: { id: string; label: string }
   couponCode: string | null
   giftWrap: boolean
-  items: { productId: string; name: string; image: string; unitPrice: number; quantity: number; lineTotal: number }[]
+  items: {
+    lineKey: string
+    productId: string
+    name: string
+    kitContents: KitContentLine[] | null
+    image: string
+    unitPrice: number
+    quantity: number
+    lineTotal: number
+  }[]
   itemCount: number
   totals: { subtotal: number; discount: number; shipping: number; total: number }
   createdAt: string
@@ -418,6 +472,8 @@ export interface AdminOrderDetail extends AdminOrderRow {
   shippingLabel: string
   couponCode: string | null
   items: {
+    lineKey: string
+    kitContents: KitContentLine[] | null
     productId: string
     name: string
     sku: string
@@ -538,7 +594,14 @@ export interface CustomerOrder {
   status: OrderStatus
   stage: FulfillmentStage
   total: number
-  items: { name: string; quantity: number; image: string; colorName: string | null; colorHex: string | null }[]
+  items: {
+    name: string
+    quantity: number
+    image: string
+    colorName: string | null
+    colorHex: string | null
+    kitContents: KitContentLine[] | null
+  }[]
   shipping: { label: string; pickup: boolean; deliveryDays: number | null }
   tracking: {
     number: string | null
@@ -592,4 +655,29 @@ export interface ProductReviews {
   average: number | null
   count: number
   reviews: { id: string; authorName: string; rating: number; comment: string | null; createdAt: string }[]
+}
+
+// ─── Modelos e kits (dashboard) ──────────────────────────────────────────────
+
+/** Modelo: junta cores (produtos) num card só na vitrine */
+export interface ProductGroup {
+  id: string
+  slug: string
+  name: string
+  /** Cores, na ordem do seletor */
+  productIds: string[]
+  updatedAt: string
+}
+
+/** Parte do kit no cadastro: productId (peça fixa) ou groupId (a cliente escolhe a cor) */
+export interface KitComponentInput {
+  id?: string
+  quantity: number
+  productId: string | null
+  groupId: string | null
+}
+
+export interface KitComposition {
+  kitId: string
+  components: (KitComponentInput & { id: string })[]
 }

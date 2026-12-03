@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { ProductCard } from '@/components/loja/product-card'
 import { VitrineToolbar } from '@/components/loja/vitrine-toolbar'
 import { getCatalog } from '@/lib/api/catalog'
+import { groupIntoFamilies } from '@/lib/families'
 import { CATEGORY_OPTIONS } from '@/lib/products'
 import { cn } from '@/lib/utils'
 import { applyVitrineFilters, parseVitrineParams, productTone, TONE_OPTIONS, vitrineHref, type VitrineFilters } from '@/lib/vitrine'
@@ -22,15 +23,18 @@ export default async function VitrinePage({ searchParams }: { searchParams: Sear
   const filters = parseVitrineParams(params)
   const result = applyVitrineFilters(products, filters)
 
-  const categories = CATEGORY_OPTIONS.map((c) => ({ ...c, count: products.filter((p) => p.category === c.value).length })).filter(
-    (c) => c.count > 0,
-  )
+  // Contagens por card (modelo), como a cliente vê na vitrine
+  const families = groupIntoFamilies(products)
+  const categories = CATEGORY_OPTIONS.map((c) => ({
+    ...c,
+    count: families.filter((f) => f.variants.some((p) => p.category === c.value)).length,
+  })).filter((c) => c.count > 0)
 
   const tones = TONE_OPTIONS.map((t) => ({
     value: t.value,
     label: t.label,
     swatch: t.swatch,
-    count: products.filter((p) => productTone(p) === t.value).length,
+    count: families.filter((f) => f.variants.some((p) => productTone(p) === t.value)).length,
   })).filter((t) => t.count > 0)
   const activeTone = TONE_OPTIONS.find((t) => t.value === filters.tone)
 
@@ -62,9 +66,10 @@ export default async function VitrinePage({ searchParams }: { searchParams: Sear
       ) : (
         <>
           <div className="mt-8 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {result.items.map((p, i) => (
-              // Atraso da animação por coluna (não por posição): a página inteira não fica esperando
-              <ProductCard key={p.id} product={p} index={i % 4} />
+            {result.items.map((card, i) => (
+              // Atraso da animação por coluna (não por posição): a página inteira não fica esperando.
+              // A key inclui a cor inicial: trocar o filtro de tom reposiciona o seletor na cor certa.
+              <ProductCard key={`${card.key}:${card.initial.id}`} family={card} initial={card.initial} index={i % 4} />
             ))}
           </div>
           <VitrinePagination filters={filters} page={result.page} totalPages={result.totalPages} />

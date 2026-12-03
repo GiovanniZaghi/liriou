@@ -1,5 +1,7 @@
 import { formatBRL } from '@/lib/format'
+import type { KitContentLine } from '@/lib/api/types'
 import { cn } from '@/lib/utils'
+import { KitContentsList } from '../loja/kit-contents-list'
 
 export interface SummaryItem {
   key: string
@@ -8,6 +10,10 @@ export interface SummaryItem {
   quantity: number
   lineTotal: number
   warning?: string
+  /** Cor do item comum */
+  colorName?: string | null
+  /** O que vem no kit */
+  contents?: KitContentLine[] | null
 }
 
 interface OrderSummaryProps {
@@ -42,6 +48,8 @@ export function OrderSummary({ items, subtotal, discount, couponCode, couponNoti
             </div>
             <div className="min-w-0 flex-1">
               <p className="truncate text-xs font-medium text-grafite">{item.name}</p>
+              {item.colorName && !item.contents && <p className="text-[11px] text-cinza">{item.colorName}</p>}
+              {item.contents && <KitContentsList contents={item.contents} className="mt-1 text-[11px] text-cinza" />}
               {item.warning && <p className="text-[10px] text-rubor">{item.warning}</p>}
             </div>
             <span className="text-xs font-semibold whitespace-nowrap">{formatBRL(item.lineTotal)}</span>

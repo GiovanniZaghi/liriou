@@ -9,6 +9,9 @@ import type {
   AdminReview,
   CouponPayload,
   InventorySummary,
+  KitComponentInput,
+  KitComposition,
+  ProductGroup,
   AdminOrderDetail,
   AdminOrderRow,
   CustomerDetail,
@@ -136,7 +139,7 @@ export const hideOrder = (id: string) => adminFetch<void>(`/admin/orders/${id}/h
 export const unhideOrder = (id: string) => adminFetch<void>(`/admin/orders/${id}/hidden`, { method: 'DELETE' })
 
 /** Troca de itens com recálculo do valor. dryRun = só a prévia. */
-export const replaceOrderItems = (id: string, items: { productId: string; quantity: number }[], dryRun: boolean) =>
+export const replaceOrderItems = (id: string, items: { lineKey?: string; productId: string; quantity: number }[], dryRun: boolean) =>
   adminFetch<OrderItemsEdit>(`/admin/orders/${id}/items`, { method: 'PUT', body: { items, dryRun } })
 
 /** Produtos para o seletor da edição (todo o estoque, ativos primeiro) */
@@ -187,3 +190,23 @@ export const listReviews = ({ status, page = 1 }: { status?: ReviewStatus; page?
 /** Aprovar (aparece no anúncio do produto) ou recusar (fica só no painel) */
 export const moderateReview = (id: string, status: Exclude<ReviewStatus, 'pendente'>) =>
   adminFetch<void>(`/admin/reviews/${id}`, { method: 'PATCH', body: { status } })
+
+// ─── Modelos (cores agrupadas) e itens dos kits ──────────────────────────────
+
+/** Todo o estoque (até 100 produtos) para os seletores de modelo e kit */
+export async function listAllProducts(): Promise<AdminProduct[]> {
+  const res = await adminFetch<Paginated<AdminProduct>>(`/admin/products${toQuery({ page: 1, pageSize: 100 })}`)
+  return res.data
+}
+
+export const listProductGroups = async () => (await adminFetch<{ data: ProductGroup[] }>('/admin/product-groups')).data
+
+export const saveProductGroup = (id: string | null, body: { name: string; productIds: string[] }) =>
+  adminFetch<ProductGroup>(id ? `/admin/product-groups/${id}` : '/admin/product-groups', { method: id ? 'PUT' : 'POST', body })
+
+export const deleteProductGroup = (id: string) => adminFetch<void>(`/admin/product-groups/${id}`, { method: 'DELETE' })
+
+export const getKitComposition = (kitId: string) => adminFetch<KitComposition>(`/admin/products/${kitId}/kit`)
+
+export const saveKitComposition = (kitId: string, components: KitComponentInput[]) =>
+  adminFetch<KitComposition>(`/admin/products/${kitId}/kit`, { method: 'PUT', body: { components } })

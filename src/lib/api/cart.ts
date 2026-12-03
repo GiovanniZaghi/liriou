@@ -1,5 +1,5 @@
 import { apiFetch } from './http'
-import type { Cart, CheckoutAddress, CheckoutCustomer, ShippingQuoteResult } from './types'
+import type { Cart, CheckoutAddress, CheckoutCustomer, KitSelection, ShippingQuoteResult } from './types'
 
 /** Sacola no servidor (chamado do navegador). Toda resposta devolve a sacola já recalculada. */
 export const cartApi = {
@@ -8,14 +8,19 @@ export const cartApi = {
 
   get: (cartId: string) => apiFetch<Cart>(`/carts/${cartId}`, { cache: 'no-store' }),
 
-  addItem: (cartId: string, productId: string, quantity = 1) =>
-    apiFetch<Cart>(`/carts/${cartId}/items`, { method: 'POST', body: { productId, quantity } }),
+  /** Kit com escolha de cores: `selections` = uma cor por unidade de cada parte "escolha" */
+  addItem: (cartId: string, productId: string, quantity = 1, selections: KitSelection[] = []) =>
+    apiFetch<Cart>(`/carts/${cartId}/items`, {
+      method: 'POST',
+      body: selections.length ? { productId, quantity, selections } : { productId, quantity },
+    }),
 
-  setQuantity: (cartId: string, productId: string, quantity: number) =>
-    apiFetch<Cart>(`/carts/${cartId}/items/${productId}`, { method: 'PUT', body: { quantity } }),
+  /** `key` = items[].key (item comum: o id do produto) */
+  setQuantity: (cartId: string, key: string, quantity: number) =>
+    apiFetch<Cart>(`/carts/${cartId}/items/${encodeURIComponent(key)}`, { method: 'PUT', body: { quantity } }),
 
-  removeItem: (cartId: string, productId: string) =>
-    apiFetch<Cart>(`/carts/${cartId}/items/${productId}`, { method: 'DELETE' }),
+  removeItem: (cartId: string, key: string) =>
+    apiFetch<Cart>(`/carts/${cartId}/items/${encodeURIComponent(key)}`, { method: 'DELETE' }),
 
   applyCoupon: (cartId: string, code: string) =>
     apiFetch<Cart>(`/carts/${cartId}/coupon`, { method: 'PUT', body: { code } }),

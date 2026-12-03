@@ -24,6 +24,7 @@ import {
 import { formatBRL } from '@/lib/format'
 import { maskCep, maskCpf, maskDate, maskPhone } from '@/lib/masks'
 import { cn } from '@/lib/utils'
+import { KitContentsList } from '../loja/kit-contents-list'
 import { ShippingQuotePicker } from '../loja/shipping-quote-picker'
 import { useStore } from '../loja/store-provider'
 import { btnPrimary } from '../loja/styles'
@@ -336,8 +337,12 @@ export function CheckoutFlow() {
               <ReviewBlock title={`Itens (${cart.itemCount})`} onEdit={() => store.openDialog({ type: 'cart' })} editLabel="Editar sacola">
                 <ul className="space-y-1">
                   {cart.items.map((i) => (
-                    <li key={i.productId} className={cn('flex justify-between gap-4', !i.available && 'text-rubor')}>
-                      <span>{i.quantity}× {i.name}{!i.available && ' — sem estoque suficiente'}</span>
+                    <li key={i.key} className={cn('flex justify-between gap-4', !i.available && 'text-rubor')}>
+                      <span>
+                        {i.quantity}× {i.name}
+                        {!i.available && ` — ${i.notice ?? 'sem estoque suficiente'}`}
+                        {i.contents && <KitContentsList contents={i.contents} className="mt-1 text-[11px] text-cinza" />}
+                      </span>
                       <span className="whitespace-nowrap">{formatBRL(i.lineTotal)}</span>
                     </li>
                   ))}
@@ -364,12 +369,14 @@ export function CheckoutFlow() {
 
         <OrderSummary
           items={cart.items.map((i) => ({
-            key: i.productId,
+            key: i.key,
             name: i.name,
             image: i.image,
             quantity: i.quantity,
             lineTotal: i.lineTotal,
-            warning: i.available ? undefined : 'Sem estoque suficiente',
+            colorName: i.colorName,
+            contents: i.contents,
+            warning: i.available ? undefined : (i.notice ?? 'Sem estoque suficiente'),
           }))}
           subtotal={cart.totals.subtotal}
           discount={cart.totals.discount}

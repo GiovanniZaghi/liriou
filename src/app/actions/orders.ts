@@ -50,11 +50,13 @@ export type EditItemsResult = { ok: true; edit: OrderItemsEdit } | { ok: false; 
 /** Troca de cor/produto/quantidade. dryRun = só calcula a prévia do novo valor. */
 export async function editOrderItemsAction(
   orderId: string,
-  items: { productId: string; quantity: number }[],
+  items: { lineKey?: string; productId: string; quantity: number }[],
   dryRun: boolean,
 ): Promise<EditItemsResult> {
   if (!UUID_RE.test(orderId)) return { ok: false, error: 'Pedido inválido.' }
-  const clean = items.filter((i) => UUID_RE.test(i.productId) && Number.isInteger(i.quantity))
+  const clean = items
+    .filter((i) => UUID_RE.test(i.productId) && Number.isInteger(i.quantity) && (!i.lineKey || /^[0-9a-f:-]{36,120}$/i.test(i.lineKey)))
+    .map((i) => ({ productId: i.productId, quantity: i.quantity, ...(i.lineKey ? { lineKey: i.lineKey } : {}) }))
   if (clean.length === 0 || clean.length !== items.length) return { ok: false, error: 'Revise os itens do pedido.' }
   try {
     const edit = await replaceOrderItems(orderId, clean, dryRun)

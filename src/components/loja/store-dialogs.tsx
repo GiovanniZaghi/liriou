@@ -4,6 +4,7 @@ import { Sparkles } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import type { Reel } from '@/lib/content'
+import { groupIntoFamilies, preferredVariant } from '@/lib/families'
 import { formatBRL } from '@/lib/format'
 import { PRE_SALE_PATH } from '@/lib/site'
 import { CartDrawer } from './cart-drawer'
@@ -98,8 +99,12 @@ function SearchModal() {
   const { closeDialog, openDialog, products } = useStore()
   const [query, setQuery] = useState('')
   const q = query.trim().toLocaleLowerCase('pt-BR')
+  // Um resultado por modelo; abre na cor que bateu com a busca
   const results = q
-    ? products.filter((p) => `${p.name} ${p.colorName ?? ''}`.toLocaleLowerCase('pt-BR').includes(q))
+    ? groupIntoFamilies(products).flatMap((f) => {
+        const hits = f.variants.filter((p) => `${f.name} ${p.name} ${p.colorName ?? ''}`.toLocaleLowerCase('pt-BR').includes(q))
+        return hits.length ? [{ family: f, product: preferredVariant(hits) }] : []
+      })
     : []
 
   return (
@@ -120,14 +125,17 @@ function SearchModal() {
         />
         <div className="mt-6 space-y-3" aria-live="polite">
           {q && results.length === 0 && <p className="text-xs text-cinza">Nenhum produto encontrado.</p>}
-          {results.slice(0, 6).map((p) => (
+          {results.slice(0, 6).map(({ family, product: p }) => (
             <button
-              key={p.id}
+              key={family.key}
               type="button"
               onClick={() => openDialog({ type: 'product', productId: p.id })}
               className="flex w-full items-center justify-between rounded-2xl bg-algodao p-4 text-left transition-colors hover:bg-borda"
             >
-              <span className="text-sm font-medium">{p.name}</span>
+              <span className="text-sm font-medium">
+                {family.name}
+                {family.variants.length > 1 && <span className="ml-2 text-xs font-normal text-cinza">{family.variants.length} cores</span>}
+              </span>
               <span className="text-right text-xs font-semibold text-salvia">
                 {p.compareAtPrice && p.compareAtPrice > p.price && (
                   <s className="mr-1.5 font-normal text-cinza">{formatBRL(p.compareAtPrice)}</s>
