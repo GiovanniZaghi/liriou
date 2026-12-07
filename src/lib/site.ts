@@ -9,6 +9,9 @@ export const site = {
 /** Rota da landing de pré-venda (lista VIP). A loja fica em `/`. */
 export const PRE_SALE_PATH = '/pre-venda'
 
+/** Cupom do pop-up de boas-vindas (10% OFF na primeira compra). Precisa existir em Painel › Cupons. */
+export const FIRST_PURCHASE_COUPON = 'PRIMEIRACOMPRA'
+
 export const shareMessage =
   'Entrei na lista VIP da Líriou: scrunchies de cetim com preço especial e brinde na pré-venda. Entra também:'
 

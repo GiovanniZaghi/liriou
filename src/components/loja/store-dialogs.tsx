@@ -1,12 +1,13 @@
 'use client'
 
-import { Sparkles } from 'lucide-react'
+import { Check, Copy, Loader2, Sparkles } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import type { Reel } from '@/lib/content'
 import { groupIntoFamilies, preferredVariant } from '@/lib/families'
 import { formatBRL } from '@/lib/format'
-import { PRE_SALE_PATH } from '@/lib/site'
+import { FIRST_PURCHASE_COUPON } from '@/lib/site'
+import { toast } from 'sonner'
 import { CartDrawer } from './cart-drawer'
 import { CreatorModal } from './creator-modal'
 import { CloseButton, Dialog } from './dialog'
@@ -17,17 +18,20 @@ const WELCOME_STORAGE_KEY = 'liriou:welcome-seen'
 
 /** Renderiza o modal aberto no momento (um por vez) e agenda o pop-up de boas-vindas. */
 export function StoreDialogs() {
-  const { dialog, offerDialog, getProduct } = useStore()
+  const { dialog, offerDialog, getProduct, cart, cartReady } = useStore()
 
-  // Pop-up da lista VIP: 2s após a primeira visita da sessão
+  // Pop-up de 10% OFF (o único automático): 2s após a primeira visita da sessão, se a sacola ainda não tem cupom
   useEffect(() => {
+    if (!cartReady || cart?.coupon) return
     try {
       if (sessionStorage.getItem(WELCOME_STORAGE_KEY)) return
       sessionStorage.setItem(WELCOME_STORAGE_KEY, '1')
     } catch {}
     const t = setTimeout(() => offerDialog({ type: 'welcome' }), 2000)
     return () => clearTimeout(t)
-  }, [])
+    // Decide uma vez, quando a sacola salva termina de carregar
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cartReady])
 
   if (!dialog) return null
   switch (dialog.type) {
@@ -48,26 +52,82 @@ export function StoreDialogs() {
   }
 }
 
+/** Único pop-up automático da loja: 10% OFF na primeira compra, com o cupom à mostra e aplicação em um toque. */
 function WelcomePopup() {
-  const { closeDialog } = useStore()
+  const { closeDialog, applyCoupon } = useStore()
+  const [copied, setCopied] = useState(false)
+  const [applying, setApplying] = useState(false)
+  const [refused, setRefused] = useState<string | null>(null)
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(FIRST_PURCHASE_COUPON)
+      return setCopied(true)
+    } catch {}
+    // Plano B (navegadores sem a API de área de transferência)
+    const field = document.createElement('textarea')
+    field.value = FIRST_PURCHASE_COUPON
+    field.setAttribute('readonly', '')
+    field.style.cssText = 'position:fixed;opacity:0'
+    // Dentro do <dialog> aberto, senão o foco não chega no campo
+    ;(document.querySelector('dialog[open]') ?? document.body).appendChild(field)
+    field.select()
+    try {
+      setCopied(document.execCommand('copy'))
+    } finally {
+      field.remove()
+    }
+  }
+
+  async function apply() {
+    setApplying(true)
+    setRefused(null)
+    const reason = await applyCoupon(FIRST_PURCHASE_COUPON)
+    setApplying(false)
+    if (reason) return setRefused(reason)
+    toast.success('Cupom aplicado! Os 10% OFF aparecem na sua sacola.')
+    closeDialog()
+  }
+
   return (
-    <Dialog label="Ganhe 10% OFF" onClose={closeDialog} panelClassName="max-w-md p-8 text-center">
+    <Dialog label="Ganhe 10% OFF na primeira compra" onClose={closeDialog} panelClassName="max-w-md p-8 text-center">
       <CloseButton onClick={closeDialog} />
       <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-rosa-50 text-grafite">
         <Sparkles className="size-5" aria-hidden />
       </div>
-      <span className="eyebrow text-salvia">Exclusivo Líriou</span>
+      <span className="eyebrow text-salvia">Boas-vindas</span>
       <h2 className="mt-1 font-serif text-2xl text-grafite">Ganhe 10% OFF na sua primeira compra</h2>
-      <p className="mt-2 mb-6 text-xs leading-relaxed text-cinza">
-        Cadastre-se na nossa Lista VIP para garantir benefícios exclusivos de pré-lançamento.
-      </p>
-      <Link
-        href={PRE_SALE_PATH}
-        onClick={closeDialog}
-        className="block w-full rounded-xl bg-salvia py-3.5 text-center text-xs font-medium text-white shadow-md transition-all hover:bg-salvia-900"
+      <p className="mt-2 text-xs leading-relaxed text-cinza">Use o cupom abaixo na sacola ou no checkout.</p>
+
+      <button
+        type="button"
+        onClick={copy}
+        aria-label={`Copiar cupom ${FIRST_PURCHASE_COUPON}`}
+        className="mt-5 flex w-full items-center justify-center gap-3 rounded-xl border-[1.5px] border-dashed border-salvia bg-algodao px-4 py-3 transition-colors hover:bg-borda"
       >
-        Entrar para a Lista VIP
-      </Link>
+        <span className="font-mono text-lg font-semibold tracking-[0.15em] text-grafite">{FIRST_PURCHASE_COUPON}</span>
+        <span className="inline-flex items-center gap-1 text-[11px] font-medium text-salvia">
+          {copied ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
+          {copied ? 'Copiado' : 'Copiar'}
+        </span>
+      </button>
+      <p className="sr-only" aria-live="polite">
+        {copied ? 'Cupom copiado' : ''}
+      </p>
+
+      <button
+        type="button"
+        onClick={apply}
+        disabled={applying}
+        className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-salvia py-3.5 text-xs font-medium text-white shadow-md transition-all hover:bg-salvia-900 disabled:opacity-60"
+      >
+        {applying && <Loader2 className="size-4 animate-spin" aria-hidden />} Aplicar na minha sacola
+      </button>
+      {refused && (
+        <p role="alert" className="mt-2 text-[11px] text-rubor">
+          {refused}
+        </p>
+      )}
       <button type="button" onClick={closeDialog} className="mt-4 text-[11px] text-cinza underline hover:text-grafite">
         Continuar navegando na loja
       </button>
