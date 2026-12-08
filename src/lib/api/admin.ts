@@ -80,6 +80,10 @@ export const createProduct = (body: ProductPayload) =>
 export const updateProduct = (id: string, body: Partial<ProductPayload>) =>
   adminFetch<AdminProduct>(`/admin/products/${id}`, { method: 'PATCH', body })
 
+/** Copia o anúncio: cria um produto novo igual (oculto, estoque 0) */
+export const duplicateProduct = (id: string) =>
+  adminFetch<AdminProduct>(`/admin/products/${id}/duplicate`, { method: 'POST' })
+
 export const deleteProduct = (id: string) => adminFetch<void>(`/admin/products/${id}`, { method: 'DELETE' })
 
 export const registerStockMovement = (id: string, body: { type: StockMovementType; quantity: number; reason?: string }) =>

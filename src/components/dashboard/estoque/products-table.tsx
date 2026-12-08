@@ -5,6 +5,7 @@ import { formatBRL } from '@/lib/format'
 import { categoryLabel } from '@/lib/products'
 import { cn } from '@/lib/utils'
 import { dashBtn } from '../page-header'
+import { DuplicateProductButton } from './duplicate-product-button'
 import { StockMovementDialog } from './stock-movement-dialog'
 import { VisibilityToggle } from './visibility-toggle'
 
@@ -67,6 +68,7 @@ export function ProductsTable({ rows }: { rows: AdminProduct[] }) {
                   <Link href={`/dashboard/estoque/${p.id}`} className={dashBtn.ghost}>
                     <Pencil className="size-3.5" aria-hidden /> Editar
                   </Link>
+                  <DuplicateProductButton productId={p.id} name={p.name} compact />
                 </div>
               </td>
             </tr>

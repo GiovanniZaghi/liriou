@@ -5,6 +5,7 @@ import { redirect, unstable_rethrow } from 'next/navigation'
 import {
   createProduct,
   deleteProduct,
+  duplicateProduct,
   registerStockMovement,
   updateProduct,
 } from '@/lib/api/admin'
@@ -144,4 +145,18 @@ export async function deleteProductAction(productId: string): Promise<ActionResu
   }
   refreshCatalog()
   redirect('/dashboard/estoque?excluido=1')
+}
+
+/** Copiar anúncio: cria um produto novo igual ao original e abre a edição dele. */
+export async function duplicateProductAction(productId: string): Promise<ActionResult> {
+  if (!/^[0-9a-f-]{36}$/i.test(productId)) return { ok: false, error: 'Produto inválido.' }
+  let copyId: string
+  try {
+    copyId = (await duplicateProduct(productId)).id
+  } catch (err) {
+    unstable_rethrow(err)
+    return { ok: false, error: err instanceof ApiError ? err.message : 'Não foi possível copiar o anúncio.' }
+  }
+  refreshCatalog()
+  redirect(`/dashboard/estoque/${copyId}?copiado=1`)
 }

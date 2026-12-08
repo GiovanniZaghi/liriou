@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { DeleteProductButton } from '@/components/dashboard/estoque/delete-product-button'
+import { DuplicateProductButton } from '@/components/dashboard/estoque/duplicate-product-button'
 import { KitComponentsEditor } from '@/components/dashboard/estoque/kit-components-editor'
 import { MovementsTable } from '@/components/dashboard/estoque/movements-table'
 import { ProductForm } from '@/components/dashboard/estoque/product-form'
@@ -16,7 +17,7 @@ export const metadata: Metadata = { title: 'Produto · Estoque' }
 export const dynamic = 'force-dynamic'
 
 type Params = Promise<{ id: string }>
-type SearchParams = Promise<{ criado?: string; salvo?: string }>
+type SearchParams = Promise<{ criado?: string; salvo?: string; copiado?: string }>
 
 export default async function ProdutoPage({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
   const [{ id }, flags] = await Promise.all([params, searchParams])
@@ -41,7 +42,9 @@ export default async function ProdutoPage({ params, searchParams }: { params: Pa
         }))
       : null
 
-  const flash = flags.criado
+  const flash = flags.copiado
+    ? 'Cópia criada! Ela está oculta e com estoque 0: ajuste o que muda, salve, ative na vitrine e dê entrada no estoque.'
+    : flags.criado
     ? product.isActive
       ? 'Produto cadastrado e já disponível na vitrine.'
       : 'Produto cadastrado (oculto na vitrine).'
@@ -64,6 +67,7 @@ export default async function ProdutoPage({ params, searchParams }: { params: Pa
               <StockBadge product={product} />
             </span>
             <StockMovementDialog productId={product.id} productName={product.name} stock={product.stock} variant="primary" />
+            <DuplicateProductButton productId={product.id} name={product.name} />
             <DeleteProductButton productId={product.id} name={product.name} />
           </>
         }
