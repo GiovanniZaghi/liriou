@@ -1,6 +1,7 @@
 import { FileSpreadsheet, Palette, Plus } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { ShopeeExportDialog } from '@/components/dashboard/estoque/shopee-export-dialog'
 import { InventoryTiles } from '@/components/dashboard/estoque/inventory-tiles'
 import { ProductsFilters } from '@/components/dashboard/estoque/products-filters'
 import { ProductsTable } from '@/components/dashboard/estoque/products-table'
@@ -37,6 +38,7 @@ export default async function EstoquePage({ searchParams }: { searchParams: Sear
         description="Produtos, quantidades e o que aparece na vitrine da loja."
         actions={
           <>
+            <ShopeeExportDialog />
             <a href="/dashboard/estoque/exportar/mercado-livre" download className={dashBtn.outline}>
               <FileSpreadsheet className="size-4" aria-hidden /> Exportar p/ Mercado Livre
             </a>

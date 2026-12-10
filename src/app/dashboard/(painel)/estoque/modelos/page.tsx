@@ -1,6 +1,7 @@
 import { ClipboardCheck, FileSpreadsheet, Plus, Sparkles } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { ShopeeExportDialog } from '@/components/dashboard/estoque/shopee-export-dialog'
 import { dashBtn, PageHeader, pageShell } from '@/components/dashboard/page-header'
 import { listAllProducts, listProductGroups } from '@/lib/api/admin'
 import { suggestModels } from '@/lib/model-suggestions'
@@ -23,6 +24,7 @@ export default async function ModelosPage() {
         breadcrumb={[{ href: '/dashboard/estoque', label: 'Estoque' }]}
         actions={
           <>
+            <ShopeeExportDialog />
             <a href="/dashboard/estoque/exportar/mercado-livre" className={dashBtn.outline} download>
               <FileSpreadsheet className="size-4" aria-hidden /> Exportar p/ Mercado Livre
             </a>
@@ -71,7 +73,7 @@ export default async function ModelosPage() {
             const pending = review.colors.filter((c) => c.issues.length > 0).length
             return (
               <li key={g.id} className="rounded-[20px] border border-linho bg-white p-5">
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div>
                     <h2 className="font-serif text-[24px] leading-tight text-noite-900">{g.name}</h2>
                     <p className="text-[13px] text-musgo">
@@ -83,7 +85,7 @@ export default async function ModelosPage() {
                       )}
                     </p>
                   </div>
-                  <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
+                  <div className="flex flex-wrap gap-1.5 sm:shrink-0 sm:justify-end">
                     <Link href={`/dashboard/estoque/modelos/${g.id}/conferir`} className={`${dashBtn.ghost} border border-noite-900 font-semibold text-noite-900`}>
                       <ClipboardCheck className="size-3.5" aria-hidden /> Conferir e publicar
                     </Link>

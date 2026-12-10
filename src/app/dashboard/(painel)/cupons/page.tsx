@@ -60,7 +60,7 @@ export default async function CuponsPage({ searchParams }: { searchParams: Searc
           <Link href="/dashboard/cupons/novo" className="font-medium text-noite-900 underline">Criar cupom</Link>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-[20px] border border-linho bg-white">
+        <div className="relative overflow-x-auto rounded-[20px] border border-linho bg-white">
           <table className="w-full min-w-[900px] text-left text-[14px]">
             <thead className="border-b border-linho text-[12px] font-semibold tracking-[0.08em] text-musgo uppercase">
               <tr>

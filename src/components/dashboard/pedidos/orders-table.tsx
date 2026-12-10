@@ -96,7 +96,7 @@ export function OrdersTable({
           </li>
         ))}
       </ul>
-      <div className="hidden overflow-x-auto rounded-[20px] border border-linho bg-white md:block">
+      <div className="relative hidden overflow-x-auto rounded-[20px] border border-linho bg-white md:block">
         <table className="w-full min-w-[1080px] text-left text-[14px]">
           <thead className="border-b border-linho text-[12px] font-semibold tracking-[0.08em] text-musgo uppercase">
             <tr>

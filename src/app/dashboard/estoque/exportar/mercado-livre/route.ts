@@ -1,4 +1,5 @@
-import { getKitComposition, listAllProducts, listProductGroups } from '@/lib/api/admin'
+import { listAllProducts, listProductGroups } from '@/lib/api/admin'
+import { kitsWithChoices } from '@/lib/export-scope'
 import { mercadoLivreCsv } from '@/lib/mercado-livre-export'
 
 export const dynamic = 'force-dynamic'
@@ -9,11 +10,7 @@ export const dynamic = 'force-dynamic'
  */
 export async function GET() {
   const [products, groups] = await Promise.all([listAllProducts(), listProductGroups()])
-  // Kits em que a cliente escolhe as cores não têm equivalente no Mercado Livre
-  const kits = products.filter((p) => p.category === 'kit')
-  const compositions = await Promise.all(kits.map((k) => getKitComposition(k.id)))
-  const withChoices = new Set(kits.filter((_, i) => compositions[i].components.some((c) => c.groupId)).map((k) => k.id))
-  const csv = mercadoLivreCsv(products, groups, withChoices)
+  const csv = mercadoLivreCsv(products, groups, await kitsWithChoices(products))
   const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })
   return new Response(csv, {
     headers: {
