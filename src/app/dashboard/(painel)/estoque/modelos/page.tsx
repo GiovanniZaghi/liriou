@@ -1,9 +1,10 @@
-import { Plus, Sparkles } from 'lucide-react'
+import { ClipboardCheck, FileSpreadsheet, Plus, Sparkles } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { dashBtn, PageHeader, pageShell } from '@/components/dashboard/page-header'
 import { listAllProducts, listProductGroups } from '@/lib/api/admin'
 import { suggestModels } from '@/lib/model-suggestions'
+import { reviewModel } from '@/lib/model-review'
 
 export const metadata: Metadata = { title: 'Modelos e cores · Estoque' }
 export const dynamic = 'force-dynamic'
@@ -21,9 +22,14 @@ export default async function ModelosPage() {
         description="Junte as cores de um mesmo produto num card só na vitrine, com seletor de cor. Estoque, preço e foto continuam por cor."
         breadcrumb={[{ href: '/dashboard/estoque', label: 'Estoque' }]}
         actions={
-          <Link href="/dashboard/estoque/modelos/novo" className={dashBtn.primary}>
-            <Plus className="size-4" aria-hidden /> Novo modelo
-          </Link>
+          <>
+            <a href="/dashboard/estoque/exportar/mercado-livre" className={dashBtn.outline} download>
+              <FileSpreadsheet className="size-4" aria-hidden /> Exportar p/ Mercado Livre
+            </a>
+            <Link href="/dashboard/estoque/modelos/novo" className={dashBtn.primary}>
+              <Plus className="size-4" aria-hidden /> Novo modelo
+            </Link>
+          </>
         }
       />
 
@@ -61,20 +67,30 @@ export default async function ModelosPage() {
         <ul className="grid gap-4 md:grid-cols-2">
           {groups.map((g) => {
             const colors = g.productIds.flatMap((id) => byId.get(id) ?? [])
-            const soldOut = colors.filter((c) => c.stock <= 0).length
+            const review = reviewModel(g, products)
+            const pending = review.colors.filter((c) => c.issues.length > 0).length
             return (
               <li key={g.id} className="rounded-[20px] border border-linho bg-white p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h2 className="font-serif text-[24px] leading-tight text-noite-900">{g.name}</h2>
                     <p className="text-[13px] text-musgo">
-                      {colors.length} {colors.length === 1 ? 'cor' : 'cores'}
-                      {soldOut > 0 && <span className="text-rubor"> · {soldOut} sem estoque</span>}
+                      {colors.length} {colors.length === 1 ? 'cor' : 'cores'} · {review.live} na vitrine
+                      {pending > 0 ? (
+                        <span className="text-rubor"> · {pending} para conferir</span>
+                      ) : (
+                        <span className="text-folha"> · tudo conferido</span>
+                      )}
                     </p>
                   </div>
-                  <Link href={`/dashboard/estoque/modelos/${g.id}`} className={`${dashBtn.ghost} border border-linho`}>
-                    Editar
-                  </Link>
+                  <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
+                    <Link href={`/dashboard/estoque/modelos/${g.id}/conferir`} className={`${dashBtn.ghost} border border-noite-900 font-semibold text-noite-900`}>
+                      <ClipboardCheck className="size-3.5" aria-hidden /> Conferir e publicar
+                    </Link>
+                    <Link href={`/dashboard/estoque/modelos/${g.id}`} className={`${dashBtn.ghost} border border-linho`}>
+                      Editar cores
+                    </Link>
+                  </div>
                 </div>
                 <ul className="mt-3 flex flex-wrap gap-1.5">
                   {colors.map((c) => (

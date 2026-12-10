@@ -2,9 +2,17 @@
 
 import { revalidatePath, updateTag } from 'next/cache'
 import { unstable_rethrow } from 'next/navigation'
-import { deleteProductGroup, saveKitComposition, saveProductGroup } from '@/lib/api/admin'
+import {
+  deleteProductGroup,
+  listAllProducts,
+  listProductGroups,
+  saveKitComposition,
+  saveProductGroup,
+  updateProduct,
+} from '@/lib/api/admin'
 import { ApiError } from '@/lib/api/http'
 import type { KitComponentInput } from '@/lib/api/types'
+import { reviewModel } from '@/lib/model-review'
 
 export type StructureResult = { ok: true; id?: string } | { ok: false; error: string; fields?: Record<string, string> }
 
@@ -64,5 +72,46 @@ export async function saveKitAction(kitId: string, components: KitComponentInput
     return { ok: true }
   } catch (err) {
     return failure(err, 'Não foi possível salvar os itens do kit.')
+  }
+}
+
+export type ReviewActionResult = { ok: true; changed: number } | { ok: false; error: string }
+
+/** Refaz a conferência no servidor (com os dados de agora, não os da tela). */
+async function loadReview(groupId: string) {
+  const [groups, products] = await Promise.all([listProductGroups(), listAllProducts()])
+  const group = groups.find((g) => g.id === groupId)
+  return group ? reviewModel(group, products) : null
+}
+
+/** Padroniza o nome da cor ("lilas" → "Lilás") e o nome do anúncio ("<Modelo> <Cor>") de todas as cores do modelo. */
+export async function standardizeModelAction(groupId: string): Promise<ReviewActionResult> {
+  if (!UUID_RE.test(groupId)) return { ok: false, error: 'Modelo inválido.' }
+  try {
+    const review = await loadReview(groupId)
+    if (!review) return { ok: false, error: 'Modelo não encontrado.' }
+    for (const c of review.toStandardize) {
+      await updateProduct(c.product.id, { colorName: c.standardColor, name: c.standardName ?? c.product.name })
+    }
+    if (review.toStandardize.length) refreshCatalog()
+    return { ok: true, changed: review.toStandardize.length }
+  } catch (err) {
+    const f = failure(err, 'Não foi possível padronizar os nomes.')
+    return { ok: false, error: f.ok ? '' : f.error }
+  }
+}
+
+/** Liga na vitrine só as cores conferidas (foto própria, preço, estoque, cor sem repetição). */
+export async function publishReadyColorsAction(groupId: string): Promise<ReviewActionResult> {
+  if (!UUID_RE.test(groupId)) return { ok: false, error: 'Modelo inválido.' }
+  try {
+    const review = await loadReview(groupId)
+    if (!review) return { ok: false, error: 'Modelo não encontrado.' }
+    for (const c of review.toPublish) await updateProduct(c.product.id, { isActive: true })
+    if (review.toPublish.length) refreshCatalog()
+    return { ok: true, changed: review.toPublish.length }
+  } catch (err) {
+    const f = failure(err, 'Não foi possível publicar as cores.')
+    return { ok: false, error: f.ok ? '' : f.error }
   }
 }

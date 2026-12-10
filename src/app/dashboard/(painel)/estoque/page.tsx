@@ -1,4 +1,4 @@
-import { Palette, Plus } from 'lucide-react'
+import { FileSpreadsheet, Palette, Plus } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { InventoryTiles } from '@/components/dashboard/estoque/inventory-tiles'
@@ -37,6 +37,9 @@ export default async function EstoquePage({ searchParams }: { searchParams: Sear
         description="Produtos, quantidades e o que aparece na vitrine da loja."
         actions={
           <>
+            <a href="/dashboard/estoque/exportar/mercado-livre" download className={dashBtn.outline}>
+              <FileSpreadsheet className="size-4" aria-hidden /> Exportar p/ Mercado Livre
+            </a>
             <Link href="/dashboard/estoque/modelos" className={dashBtn.outline}>
               <Palette className="size-4" aria-hidden /> Modelos e cores
             </Link>
