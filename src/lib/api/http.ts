@@ -1,3 +1,5 @@
+import { withCurrentImageHost } from './image-urls'
+
 /**
  * Cliente HTTP da API. No servidor usa API_URL (pode ser rede interna);
  * no navegador usa NEXT_PUBLIC_API_URL.
@@ -21,6 +23,14 @@ export class ApiError extends Error {
   ) {
     super(message)
     this.name = 'ApiError'
+  }
+}
+
+function parseBody(text: string) {
+  try {
+    return JSON.parse(text, withCurrentImageHost)
+  } catch {
+    return null
   }
 }
 
@@ -50,7 +60,7 @@ export async function apiFetch<T>(path: string, { body, token, headers, ...init 
   }
 
   if (res.status === 204) return undefined as T
-  const data = await res.json().catch(() => null)
+  const data = parseBody(await res.text().catch(() => ''))
   if (!res.ok) {
     const message = Array.isArray(data?.message) ? data.message[0] : data?.message
     throw new ApiError(res.status, data?.code ?? 'HTTP_ERROR', message ?? 'Algo deu errado. Tente de novo.', data?.errors)
