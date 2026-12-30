@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache'
 import { unstable_rethrow } from 'next/navigation'
-import { hideOrder, markOrderDelivered, replaceOrderItems, unhideOrder } from '@/lib/api/admin'
+import { cancelOrder, hideOrder, markOrderDelivered, replaceOrderItems, unhideOrder } from '@/lib/api/admin'
 import { ApiError } from '@/lib/api/http'
 import type { OrderItemsEdit } from '@/lib/api/types'
 
@@ -29,6 +29,20 @@ export async function markOrderDeliveredAction(orderId: string): Promise<OrderAc
     return failure(err, 'Não foi possível marcar como entregue.')
   }
   revalidateOrder(orderId)
+  return { ok: true }
+}
+
+/** Botão "Cancelar pedido": devolve o estoque; o motivo é opcional (até 300 caracteres). */
+export async function cancelOrderAction(orderId: string, reason: string): Promise<OrderActionResult> {
+  if (!UUID_RE.test(orderId)) return { ok: false, error: 'Pedido inválido.' }
+  const clean = reason.trim().slice(0, 300)
+  try {
+    await cancelOrder(orderId, clean || undefined)
+  } catch (err) {
+    return failure(err, 'Não foi possível cancelar o pedido.')
+  }
+  revalidateOrder(orderId)
+  revalidatePath('/dashboard/estoque', 'layout')
   return { ok: true }
 }
 

@@ -1,4 +1,4 @@
-import { Check, ExternalLink, Gift, MapPin, Truck } from 'lucide-react'
+import { Check, ExternalLink, FileText, Gift, MapPin, Truck } from 'lucide-react'
 import type { CustomerOrder, FulfillmentStage } from '@/lib/api/types'
 import { formatBRL, formatDateTime } from '@/lib/format'
 import { maskCep } from '@/lib/masks'
@@ -89,6 +89,22 @@ export function OrderCard({ order: o }: { order: CustomerOrder }) {
                   {a.district} · {a.city}/{a.state} · CEP {maskCep(a.cep)}
                 </span>
               </address>
+            )}
+            {o.invoice && (
+              <p className="mt-1.5 flex items-start gap-2">
+                <FileText className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                <span>
+                  Nota fiscal{o.invoice.number && ` nº ${o.invoice.number}`}
+                  {o.invoice.pdfUrl && (
+                    <>
+                      {' · '}
+                      <a href={o.invoice.pdfUrl} target="_blank" rel="noopener noreferrer" className="font-medium text-salvia hover:underline">
+                        baixar
+                      </a>
+                    </>
+                  )}
+                </span>
+              </p>
             )}
           </section>
         </div>
@@ -181,6 +197,7 @@ function Timeline({ order: o }: { order: CustomerOrder }) {
 function Tracking({ tracking }: { tracking: NonNullable<CustomerOrder['tracking']> }) {
   return (
     <div className="space-y-0.5">
+      {tracking.carrier && <p>{tracking.carrier}</p>}
       {tracking.number && (
         <p>
           Rastreio: <span className="font-mono text-grafite select-all">{tracking.number}</span>

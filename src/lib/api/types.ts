@@ -197,7 +197,12 @@ export interface AdminProduct {
   hoverImageUrl: string | null
   gallery: string[]
   kit: KitDetails | null
+  /** Em mãos (físico) */
   stock: number
+  /** Separado para pedidos aguardando pagamento */
+  reserved: number
+  /** Vendável = em mãos − reservado */
+  available: number
   minStock: number
   isLowStock: boolean
   /** true = visível na vitrine */
@@ -248,16 +253,21 @@ export interface ProductFilters {
   page?: number
 }
 
+/** Lançamentos manuais do painel */
 export type StockMovementType = 'entrada' | 'saida'
+/** Todos os tipos do histórico (os demais vêm dos pedidos e do ERP) */
+export type StockMovementKind = StockMovementType | 'reserva' | 'liberacao' | 'venda' | 'devolucao' | 'ajuste'
 
 export interface StockMovement {
   id: string
   productId: string
-  type: StockMovementType
+  type: StockMovementKind
   quantity: number
   balanceAfter: number
   reason: string | null
   createdBy: string | null
+  /** Pedido que gerou o movimento (reserva, venda, devolução) */
+  orderId: string | null
   createdAt: string
 }
 
@@ -463,7 +473,20 @@ export interface AdminOrderRow {
   deliveredAt: string | null
   /** Ocultado à mão (ex.: teste): sai da fila e dos indicadores */
   hiddenAt: string | null
+  paidAt: string | null
+  cancellation: { at: string; source: CancelSource; reason: string | null } | null
+  /** Nota fiscal / envio informados pelo ERP (Synk) */
+  erp: ErpFulfillment | null
   createdAt: string
+}
+
+/** pagamento = recusado/estornado no gateway; vencimento = não pago no prazo; painel = cancelado à mão */
+export type CancelSource = 'pagamento' | 'vencimento' | 'painel'
+
+export interface ErpFulfillment {
+  invoice: { key: string; number?: string | null; series?: string | null; pdfUrl?: string | null; issuedAt?: string | null } | null
+  shipment: { carrier?: string | null; trackingCode?: string | null; trackingUrl?: string | null; shippedAt?: string | null } | null
+  deliveredAt: string | null
 }
 
 export interface AdminOrderDetail extends AdminOrderRow {
@@ -607,7 +630,11 @@ export interface CustomerOrder {
     number: string | null
     url: string | null
     lastEvent: { at: string; description: string; location: string } | null
+    /** Transportadora informada pelo ERP */
+    carrier?: string | null
   } | null
+  /** Nota fiscal (vem do ERP) */
+  invoice: { number: string | null; series: string | null; key: string; pdfUrl: string | null } | null
   giftWrap: boolean
   address: {
     cep: string
@@ -680,4 +707,44 @@ export interface KitComponentInput {
 export interface KitComposition {
   kitId: string
   components: (KitComponentInput & { id: string })[]
+}
+
+// ─── Integrações (Synk) ───────────────────────────────────────────────────────
+
+export interface IntegrationApiKey {
+  id: string
+  name: string
+  /** Começo da chave (lir_live_xxxx) para reconhecer qual é */
+  prefix: string
+  permissions: string[]
+  lastUsedAt: string | null
+  revokedAt: string | null
+  createdAt: string
+}
+
+export type WebhookDeliveryStatus = 'pending' | 'delivered' | 'failed'
+
+export interface WebhookDelivery {
+  id: string
+  event: string
+  subjectId: string | null
+  status: WebhookDeliveryStatus
+  attempts: number
+  maxAttempts: number
+  nextAttemptAt: string | null
+  lastAttemptAt: string | null
+  lastStatusCode: number | null
+  lastError: string | null
+  deliveredAt: string | null
+  createdAt: string
+}
+
+export interface IntegrationOverview {
+  stockManagedExternally: boolean
+  /** INTEGRATION_ENCRYPTION_KEY definida no servidor (sem ela não dá para cadastrar webhook) */
+  encryptionConfigured: boolean
+  webhook: { url: string; updatedAt: string | null } | null
+  counts: Record<WebhookDeliveryStatus, number>
+  recent: WebhookDelivery[]
+  keys: IntegrationApiKey[]
 }

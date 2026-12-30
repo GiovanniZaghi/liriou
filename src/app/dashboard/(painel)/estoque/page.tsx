@@ -8,7 +8,8 @@ import { ProductsTable } from '@/components/dashboard/estoque/products-table'
 import { FlashToast } from '@/components/dashboard/flash-toast'
 import { dashBtn, PageHeader, pageShell } from '@/components/dashboard/page-header'
 import { Pagination } from '@/components/dashboard/pagination'
-import { getInventorySummary, listProducts, PRODUCTS_PAGE_SIZE } from '@/lib/api/admin'
+import { SynkStockNotice } from '@/components/dashboard/estoque/synk-stock-notice'
+import { getInventorySummary, isStockManagedExternally, listProducts, PRODUCTS_PAGE_SIZE } from '@/lib/api/admin'
 import type { ProductCategory, ProductFilters } from '@/lib/api/types'
 import { CATEGORY_OPTIONS } from '@/lib/products'
 
@@ -27,7 +28,7 @@ export default async function EstoquePage({ searchParams }: { searchParams: Sear
     page: Math.max(1, Number(params.page) || 1),
   }
 
-  const [summary, products] = await Promise.all([getInventorySummary(), listProducts(filters)])
+  const [summary, products, stockLocked] = await Promise.all([getInventorySummary(), listProducts(filters), isStockManagedExternally()])
 
   return (
     <main className={pageShell}>
@@ -52,6 +53,8 @@ export default async function EstoquePage({ searchParams }: { searchParams: Sear
         }
       />
 
+      {stockLocked && <SynkStockNotice className="mb-6" />}
+
       <InventoryTiles summary={summary} />
 
       <section aria-labelledby="produtos-titulo" className="mt-10">
@@ -68,7 +71,7 @@ export default async function EstoquePage({ searchParams }: { searchParams: Sear
           </div>
           <ProductsFilters filters={filters} />
         </div>
-        <ProductsTable rows={products.data} />
+        <ProductsTable rows={products.data} stockLocked={stockLocked} />
         <Pagination
           basePath="/dashboard/estoque"
           query={{ q: filters.q, categoria: filters.category, vitrine: filters.status, baixo: filters.lowStock ? '1' : undefined }}

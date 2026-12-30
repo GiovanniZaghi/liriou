@@ -7,9 +7,10 @@ import { MovementsTable } from '@/components/dashboard/estoque/movements-table'
 import { ProductForm } from '@/components/dashboard/estoque/product-form'
 import { StockBadge } from '@/components/dashboard/estoque/products-table'
 import { StockMovementDialog } from '@/components/dashboard/estoque/stock-movement-dialog'
+import { SynkStockNotice } from '@/components/dashboard/estoque/synk-stock-notice'
 import { FlashToast } from '@/components/dashboard/flash-toast'
 import { PageHeader, pageShell } from '@/components/dashboard/page-header'
-import { getKitComposition, getProduct, listAllProducts, listProductGroups, listStockMovements } from '@/lib/api/admin'
+import { getKitComposition, getProduct, isStockManagedExternally, listAllProducts, listProductGroups, listStockMovements } from '@/lib/api/admin'
 import { getStoreSettings } from '@/lib/api/catalog'
 import { ApiError } from '@/lib/api/http'
 
@@ -23,13 +24,14 @@ export default async function ProdutoPage({ params, searchParams }: { params: Pa
   const [{ id }, flags] = await Promise.all([params, searchParams])
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound()
 
-  const [product, movements, settings] = await Promise.all([
+  const [product, movements, settings, stockLocked] = await Promise.all([
     getProduct(id).catch((err) => {
       if (err instanceof ApiError && err.status === 404) notFound()
       throw err
     }),
     listStockMovements(id),
     getStoreSettings(),
+    isStockManagedExternally(),
   ])
 
   // Kit: itens (peças fixas e partes com escolha de cor)
@@ -41,6 +43,10 @@ export default async function ProdutoPage({ params, searchParams }: { params: Pa
           groups,
         }))
       : null
+
+  // Kit com itens: não tem estoque próprio (vender baixa as peças)
+  const composedKit = Boolean(kit && kit.composition.components.length > 0)
+  const canMoveStock = !stockLocked && !composedKit
 
   const flash = flags.copiado
     ? 'Cópia criada! Ela está oculta e com estoque 0: ajuste o que muda, salve, ative na vitrine e dê entrada no estoque.'
@@ -62,19 +68,30 @@ export default async function ProdutoPage({ params, searchParams }: { params: Pa
         breadcrumb={[{ href: '/dashboard/estoque', label: 'Estoque' }]}
         actions={
           <>
-            <span className="mr-2 text-[14px] text-musgo">
-              Estoque: <strong className="text-[18px] font-semibold text-noite-900 tabular-nums">{product.stock}</strong>
-              <StockBadge product={product} />
-            </span>
-            <StockMovementDialog productId={product.id} productName={product.name} stock={product.stock} variant="primary" />
+            {!composedKit && (
+              <span className="mr-2 text-[14px] text-musgo">
+                Estoque: <strong className="text-[18px] font-semibold text-noite-900 tabular-nums">{product.stock}</strong>
+                {product.reserved > 0 && <span className="ml-1 text-[13px]">({product.reserved} reservada{product.reserved > 1 ? 's' : ''})</span>}
+                <StockBadge product={product} />
+              </span>
+            )}
+            {canMoveStock && <StockMovementDialog productId={product.id} productName={product.name} stock={product.stock} variant="primary" />}
             <DuplicateProductButton productId={product.id} name={product.name} />
             <DeleteProductButton productId={product.id} name={product.name} />
           </>
         }
       />
 
+      {stockLocked && <SynkStockNotice className="mb-6" />}
+
       {/* key: remonta o formulário com os dados novos depois de salvar/movimentar */}
-      <ProductForm key={product.updatedAt} product={product} installments={settings.installments} />
+      <ProductForm
+        key={product.updatedAt}
+        product={product}
+        installments={settings.installments}
+        stockLocked={stockLocked}
+        composedKit={composedKit}
+      />
 
       {kit && (
         <KitComponentsEditor

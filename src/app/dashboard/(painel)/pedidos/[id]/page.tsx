@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound, unstable_rethrow } from 'next/navigation'
 import { dashBtn, PageHeader, pageShell } from '@/components/dashboard/page-header'
+import { CancelOrderDialog } from '@/components/dashboard/pedidos/cancel-order-dialog'
 import { EditItemsDialog } from '@/components/dashboard/pedidos/edit-items-dialog'
 import { KitContentsList } from '@/components/loja/kit-contents-list'
 import { FulfillmentBadge, OrderStatusBadge } from '@/components/dashboard/pedidos/order-badges'
@@ -14,6 +15,13 @@ import { formatBirthday, formatBRL, formatDateTime, formatPhone } from '@/lib/fo
 import { maskCpf } from '@/lib/masks'
 import { PAYMENT_METHOD_LABEL, PAYMENT_STATUS } from '@/lib/orders'
 import { cn } from '@/lib/utils'
+import type { CancelSource } from '@/lib/api/types'
+
+const CANCEL_SOURCE_LABEL: Record<CancelSource, string> = {
+  painel: 'no painel',
+  pagamento: 'pelo pagamento (recusado ou estornado)',
+  vencimento: 'automaticamente: não foi pago no prazo',
+}
 
 export const metadata: Metadata = { title: 'Pedido · Dashboard Líriou' }
 export const dynamic = 'force-dynamic'
@@ -88,6 +96,19 @@ export default async function PedidoDetalhePage({ params }: { params: Params }) 
                 />
               )}
             </header>
+            {order.cancellation && (
+              <div className="border-b border-linho bg-rubor/5 px-5 py-3 text-[13px] text-tinta">
+                <p className="font-semibold text-rubor">
+                  Cancelado em {formatDateTime(new Date(order.cancellation.at))}, {CANCEL_SOURCE_LABEL[order.cancellation.source] ?? order.cancellation.source}.
+                </p>
+                {order.cancellation.reason && <p className="mt-0.5">Motivo: {order.cancellation.reason}</p>}
+              </div>
+            )}
+            {order.paidAt && (
+              <p className="border-b border-linho px-5 py-2.5 text-[13px] text-musgo">
+                Pagamento confirmado em {formatDateTime(new Date(order.paidAt))}.
+              </p>
+            )}
             {order.itemsEditedAt && (
               <p className="border-b border-linho bg-leite px-5 py-2.5 text-[13px] text-musgo">
                 Itens alterados no painel em {formatDateTime(new Date(order.itemsEditedAt))}.
@@ -199,6 +220,11 @@ export default async function PedidoDetalhePage({ params }: { params: Params }) 
               hiddenAt={order.hiddenAt}
               size="md"
             />
+            {order.status !== 'cancelado' && !order.deliveredAt && (
+              <div className="mt-2">
+                <CancelOrderDialog orderId={order.id} orderNumber={order.number} paid={order.status === 'pago'} />
+              </div>
+            )}
           </Card>
           <Card title="Cliente">
             <dl className="space-y-1.5">
@@ -228,6 +254,38 @@ export default async function PedidoDetalhePage({ params }: { params: Params }) 
           </Card>
 
           {shipment && <ShipmentCard info={shipment} />}
+
+          {order.erp && (order.erp.invoice || order.erp.shipment || order.erp.deliveredAt) && (
+            <Card title="Nota fiscal e envio (Synk)">
+              <dl className="space-y-1.5">
+                {order.erp.invoice && (
+                  <>
+                    <Field
+                      label="Nota fiscal"
+                      value={[order.erp.invoice.number && `nº ${order.erp.invoice.number}`, order.erp.invoice.series && `série ${order.erp.invoice.series}`].filter(Boolean).join(' · ') || 'emitida'}
+                    />
+                    <Field label="Chave" value={order.erp.invoice.key} />
+                  </>
+                )}
+                {order.erp.shipment?.carrier && <Field label="Transportadora" value={order.erp.shipment.carrier} />}
+                {order.erp.shipment?.trackingCode && <Field label="Rastreio" value={order.erp.shipment.trackingCode} />}
+                {order.erp.shipment?.shippedAt && <Field label="Enviado em" value={formatDateTime(new Date(order.erp.shipment.shippedAt))} />}
+                {order.erp.deliveredAt && <Field label="Entregue em" value={formatDateTime(new Date(order.erp.deliveredAt))} />}
+              </dl>
+              <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
+                {order.erp.invoice?.pdfUrl && (
+                  <a href={order.erp.invoice.pdfUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-noite-900 underline">
+                    Abrir DANFE
+                  </a>
+                )}
+                {order.erp.shipment?.trackingUrl && (
+                  <a href={order.erp.shipment.trackingUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-noite-900 underline">
+                    Acompanhar entrega
+                  </a>
+                )}
+              </div>
+            </Card>
+          )}
         </aside>
       </div>
     </main>

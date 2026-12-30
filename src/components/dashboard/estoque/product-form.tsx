@@ -14,6 +14,10 @@ interface ProductFormProps {
   /** Sem produto = cadastro novo */
   product?: AdminProduct
   installments: number
+  /** Estoque com o Synk: sem estoque inicial e sem movimentar */
+  stockLocked?: boolean
+  /** Kit montado com peças: o estoque é o das peças */
+  composedKit?: boolean
 }
 
 /** Campos da API que chegam com nome diferente do campo do formulário */
@@ -24,7 +28,7 @@ const FIELD_ALIASES: Record<string, string> = {
   'kit.note': 'kitNote',
 }
 
-export function ProductForm({ product, installments }: ProductFormProps) {
+export function ProductForm({ product, installments, stockLocked = false, composedKit = false }: ProductFormProps) {
   const isNew = !product
   const [state, action, pending] = useActionState<ProductFormState, FormData>(saveProductAction, {})
 
@@ -111,14 +115,28 @@ export function ProductForm({ product, installments }: ProductFormProps) {
           <div className="grid gap-4 sm:grid-cols-2">
             <Input label="Estoque mínimo" name="minStock" type="number" min={0} value={v.minStock} error={err('minStock')}
               hint="Alerta de estoque baixo" onChange={(x) => set('minStock', x)} />
-            {isNew ? (
+            {isNew && stockLocked ? (
+              <div>
+                <span className="mb-1 block text-[13px] font-medium">Estoque inicial</span>
+                <p className="mt-1 text-[12px] text-musgo">Estoque gerenciado pelo Synk: o saldo chega de lá depois que o produto for cadastrado com o mesmo SKU.</p>
+              </div>
+            ) : isNew ? (
               <Input label="Estoque inicial" name="initialStock" type="number" min={0} value={v.initialStock}
                 hint="Gera uma entrada no histórico" onChange={(x) => set('initialStock', x)} />
             ) : (
               <div>
                 <span className="mb-1 block text-[13px] font-medium">Estoque atual</span>
-                <p className="flex h-11 items-center text-[20px] font-semibold text-noite-900 tabular-nums">{product.stock} un.</p>
-                <p className="mt-1 text-[12px] text-musgo">Altere por “Movimentar”</p>
+                {composedKit ? (
+                  <p className="mt-1 text-[13px] text-musgo">Vem das peças do kit (veja “Itens do kit”). Vender o kit baixa as peças.</p>
+                ) : (
+                  <>
+                    <p className="flex h-11 items-center text-[20px] font-semibold text-noite-900 tabular-nums">{product.stock} un.</p>
+                    <p className="mt-1 text-[12px] text-musgo">
+                      {product.reserved > 0 && `${product.reserved} reservada(s) em pedidos aguardando pagamento · ${product.available} disponível(is). `}
+                      {stockLocked ? 'Estoque gerenciado pelo Synk' : 'Altere por “Movimentar”'}
+                    </p>
+                  </>
+                )}
               </div>
             )}
           </div>

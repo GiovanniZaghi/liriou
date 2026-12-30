@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { redirect } from 'next/navigation'
+import { redirect, unstable_rethrow } from 'next/navigation'
 import { getSessionToken } from '@/lib/session'
 import { ApiError, apiFetch, toQuery, type ApiInit } from './http'
 import type {
@@ -8,7 +8,11 @@ import type {
   AdminProduct,
   AdminReview,
   CouponPayload,
+  IntegrationApiKey,
+  IntegrationOverview,
   InventorySummary,
+  WebhookDelivery,
+  WebhookDeliveryStatus,
   KitComponentInput,
   KitComposition,
   ProductGroup,
@@ -86,6 +90,17 @@ export const duplicateProduct = (id: string) =>
 
 export const deleteProduct = (id: string) => adminFetch<void>(`/admin/products/${id}`, { method: 'DELETE' })
 
+/** Estoque com o ERP (Synk): painel fica só leitura. Se a API não responder, não bloqueia a tela. */
+export async function isStockManagedExternally(): Promise<boolean> {
+  try {
+    return (await adminFetch<{ stockManagedExternally: boolean }>('/admin/integration/settings')).stockManagedExternally
+  } catch (err) {
+    unstable_rethrow(err)
+    console.error('[integração]', err)
+    return false
+  }
+}
+
 export const registerStockMovement = (id: string, body: { type: StockMovementType; quantity: number; reason?: string }) =>
   adminFetch<{ product: AdminProduct; movement: StockMovement }>(`/admin/products/${id}/stock-movements`, {
     method: 'POST',
@@ -137,6 +152,10 @@ export const getOrder = (id: string) => adminFetch<AdminOrderDetail>(`/admin/ord
 export const markOrderDelivered = (id: string) => adminFetch<void>(`/admin/orders/${id}/delivered`, { method: 'POST' })
 
 /** Ocultar da fila (ex.: pedido de teste), sem marcar como entregue */
+/** Cancela e devolve o estoque reservado/baixado */
+export const cancelOrder = (id: string, reason?: string) =>
+  adminFetch<void>(`/admin/orders/${id}/cancel`, { method: 'POST', body: { reason } })
+
 export const hideOrder = (id: string) => adminFetch<void>(`/admin/orders/${id}/hidden`, { method: 'POST' })
 
 /** Desocultar: volta para a fila ativa (desfaz oculto e entregue) */
@@ -214,3 +233,21 @@ export const getKitComposition = (kitId: string) => adminFetch<KitComposition>(`
 
 export const saveKitComposition = (kitId: string, components: KitComponentInput[]) =>
   adminFetch<KitComposition>(`/admin/products/${kitId}/kit`, { method: 'PUT', body: { components } })
+
+// ─── Integrações (Synk) ───────────────────────────────────────────────────────
+
+export const getIntegrationOverview = (status?: WebhookDeliveryStatus) =>
+  adminFetch<IntegrationOverview>(`/admin/integration${toQuery({ status })}`)
+
+/** `secret` (a chave em texto) só vem nesta resposta */
+export const createIntegrationKey = (name: string) =>
+  adminFetch<IntegrationApiKey & { secret: string }>('/admin/integration/keys', { method: 'POST', body: { name } })
+
+export const revokeIntegrationKey = (id: string) =>
+  adminFetch<IntegrationApiKey>(`/admin/integration/keys/${id}`, { method: 'DELETE' })
+
+export const resendWebhookDelivery = (id: string) =>
+  adminFetch<WebhookDelivery>(`/admin/integration/deliveries/${id}/resend`, { method: 'POST' })
+
+export const setStockManagedExternally = (stockManagedExternally: boolean) =>
+  adminFetch<unknown>('/admin/integration/settings', { method: 'PUT', body: { stockManagedExternally } })

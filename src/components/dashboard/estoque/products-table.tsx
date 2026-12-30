@@ -9,7 +9,7 @@ import { DuplicateProductButton } from './duplicate-product-button'
 import { StockMovementDialog } from './stock-movement-dialog'
 import { VisibilityToggle } from './visibility-toggle'
 
-export function ProductsTable({ rows }: { rows: AdminProduct[] }) {
+export function ProductsTable({ rows, stockLocked = false }: { rows: AdminProduct[]; stockLocked?: boolean }) {
   if (rows.length === 0) {
     return (
       <div className="rounded-[20px] border border-linho bg-white px-6 py-14 text-center text-[14px] text-musgo">
@@ -58,13 +58,18 @@ export function ProductsTable({ rows }: { rows: AdminProduct[] }) {
               <td className="px-5 py-3 text-right whitespace-nowrap">
                 <span className={cn('font-semibold tabular-nums', p.stock === 0 ? 'text-rubor' : 'text-noite-900')}>{p.stock}</span>
                 <StockBadge product={p} />
+                {p.reserved > 0 && (
+                  <span title="Separadas para pedidos aguardando pagamento" className="block text-[12px] text-musgo tabular-nums">
+                    {p.reserved} reservada{p.reserved > 1 ? 's' : ''} · {p.available} disp.
+                  </span>
+                )}
               </td>
               <td className="px-5 py-3">
                 <VisibilityToggle productId={p.id} isActive={p.isActive} name={p.name} />
               </td>
               <td className="px-5 py-3">
                 <div className="flex items-center justify-end gap-1">
-                  <StockMovementDialog productId={p.id} productName={p.name} stock={p.stock} />
+                  {!stockLocked && <StockMovementDialog productId={p.id} productName={p.name} stock={p.stock} />}
                   <Link href={`/dashboard/estoque/${p.id}`} className={dashBtn.ghost}>
                     <Pencil className="size-3.5" aria-hidden /> Editar
                   </Link>

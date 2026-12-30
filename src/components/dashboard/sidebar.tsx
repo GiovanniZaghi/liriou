@@ -1,6 +1,6 @@
 'use client'
 
-import { ExternalLink, LogOut, Menu, Package, ShoppingBag, Star, TicketPercent, UserRound, Users, X } from 'lucide-react'
+import { ExternalLink, LogOut, Menu, Package, PlugZap, ShoppingBag, Star, TicketPercent, UserRound, Users, X } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
@@ -20,6 +20,10 @@ const NAV_SECTIONS = [
       { href: '/dashboard/avaliacoes', label: 'Avaliações', icon: Star },
       { href: '/dashboard/pre-venda', label: 'Pré-venda', icon: Users },
     ],
+  },
+  {
+    title: 'Configurações',
+    items: [{ href: '/dashboard/configuracoes/integracoes', label: 'Integrações', icon: PlugZap }],
   },
 ]
 
