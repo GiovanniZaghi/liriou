@@ -1,4 +1,4 @@
-import { Pencil } from 'lucide-react'
+import { Layers, Pencil } from 'lucide-react'
 import Link from 'next/link'
 import type { AdminProduct } from '@/lib/api/types'
 import { formatBRL } from '@/lib/format'
@@ -9,7 +9,14 @@ import { DuplicateProductButton } from './duplicate-product-button'
 import { StockMovementDialog } from './stock-movement-dialog'
 import { VisibilityToggle } from './visibility-toggle'
 
-export function ProductsTable({ rows, stockLocked = false }: { rows: AdminProduct[]; stockLocked?: boolean }) {
+interface ProductsTableProps {
+  rows: AdminProduct[]
+  stockLocked?: boolean
+  /** Anúncio com cores de cada produto (id do produto → anúncio) */
+  listingOf?: Record<string, { id: string; name: string }>
+}
+
+export function ProductsTable({ rows, stockLocked = false, listingOf = {} }: ProductsTableProps) {
   if (rows.length === 0) {
     return (
       <div className="rounded-[20px] border border-linho bg-white px-6 py-14 text-center text-[14px] text-musgo">
@@ -46,6 +53,14 @@ export function ProductsTable({ rows, stockLocked = false }: { rows: AdminProduc
                     {p.colorName && <span className="block text-[12px] text-musgo">{p.colorName}</span>}
                   </span>
                 </Link>
+                {listingOf[p.id] && (
+                  <Link
+                    href={`/dashboard/estoque/modelos/${listingOf[p.id].id}`}
+                    className="mt-1 ml-14 inline-flex items-center gap-1 rounded-full bg-folha/10 px-2 py-0.5 text-[11px] font-semibold text-folha hover:bg-folha hover:text-white"
+                  >
+                    <Layers className="size-3" aria-hidden /> Anúncio “{listingOf[p.id].name}”
+                  </Link>
+                )}
               </td>
               <td className="px-5 py-3 font-mono text-[13px] text-musgo">{p.sku}</td>
               <td className="px-5 py-3 text-tinta">{categoryLabel(p.category)}</td>

@@ -100,7 +100,7 @@ export function ShopeeExportDialog() {
             <input type="checkbox" name="somenteVitrine" value="1" defaultChecked className="mt-1 size-4 accent-noite-900" />
             <span>
               Só o que está <strong>na vitrine da loja</strong>
-              <span className="block text-[12px] text-musgo">As cores conferidas e publicadas em Modelos e cores. Desmarque para levar tudo.</span>
+              <span className="block text-[12px] text-musgo">As cores conferidas e publicadas em Anúncios com cores. Desmarque para levar tudo.</span>
             </span>
           </label>
 

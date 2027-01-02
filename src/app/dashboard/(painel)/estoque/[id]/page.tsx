@@ -9,7 +9,9 @@ import { StockBadge } from '@/components/dashboard/estoque/products-table'
 import { StockMovementDialog } from '@/components/dashboard/estoque/stock-movement-dialog'
 import { SynkStockNotice } from '@/components/dashboard/estoque/synk-stock-notice'
 import { FlashToast } from '@/components/dashboard/flash-toast'
-import { PageHeader, pageShell } from '@/components/dashboard/page-header'
+import { dashBtn, PageHeader, pageShell } from '@/components/dashboard/page-header'
+import { Layers } from 'lucide-react'
+import Link from 'next/link'
 import { getKitComposition, getProduct, isStockManagedExternally, listAllProducts, listProductGroups, listStockMovements } from '@/lib/api/admin'
 import { getStoreSettings } from '@/lib/api/catalog'
 import { ApiError } from '@/lib/api/http'
@@ -24,7 +26,7 @@ export default async function ProdutoPage({ params, searchParams }: { params: Pa
   const [{ id }, flags] = await Promise.all([params, searchParams])
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound()
 
-  const [product, movements, settings, stockLocked] = await Promise.all([
+  const [product, movements, settings, stockLocked, groups] = await Promise.all([
     getProduct(id).catch((err) => {
       if (err instanceof ApiError && err.status === 404) notFound()
       throw err
@@ -32,12 +34,14 @@ export default async function ProdutoPage({ params, searchParams }: { params: Pa
     listStockMovements(id),
     getStoreSettings(),
     isStockManagedExternally(),
+    listProductGroups(),
   ])
+  const listing = groups.find((g) => g.productIds.includes(id)) ?? null
 
   // Kit: itens (peças fixas e partes com escolha de cor)
   const kit =
     product.category === 'kit'
-      ? await Promise.all([getKitComposition(id), listAllProducts(), listProductGroups()]).then(([composition, all, groups]) => ({
+      ? await Promise.all([getKitComposition(id), listAllProducts()]).then(([composition, all]) => ({
           composition,
           products: all.filter((p) => p.category !== 'kit'),
           groups,
@@ -83,6 +87,28 @@ export default async function ProdutoPage({ params, searchParams }: { params: Pa
       />
 
       {stockLocked && <SynkStockNotice className="mb-6" />}
+
+      {listing ? (
+        <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-folha/30 bg-folha/5 px-4 py-3 text-[14px] text-tinta sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            <Layers className="mr-1.5 inline size-4 text-folha" aria-hidden />
+            Esta cor faz parte do anúncio <strong className="font-semibold text-noite-900">“{listing.name}”</strong>. Nome, descrição, preço,
+            selo e medidas valem para todas as cores: edite pelo anúncio.
+          </p>
+          <Link href={`/dashboard/estoque/modelos/${listing.id}`} className={`${dashBtn.primary} shrink-0`}>
+            Editar anúncio
+          </Link>
+        </div>
+      ) : (
+        product.category !== 'kit' && (
+          <p className="mb-6 text-[13px] text-musgo">
+            Este produto tem outras cores?{' '}
+            <Link href={`/dashboard/estoque/modelos/novo?produto=${product.id}`} className="font-medium text-noite-900 underline">
+              Transformar em anúncio com cores
+            </Link>
+          </p>
+        )
+      )}
 
       {/* key: remonta o formulário com os dados novos depois de salvar/movimentar */}
       <ProductForm

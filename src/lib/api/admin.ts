@@ -15,6 +15,7 @@ import type {
   WebhookDeliveryStatus,
   KitComponentInput,
   KitComposition,
+  ListingPayload,
   ProductGroup,
   AdminOrderDetail,
   AdminOrderRow,
@@ -251,3 +252,10 @@ export const resendWebhookDelivery = (id: string) =>
 
 export const setStockManagedExternally = (stockManagedExternally: boolean) =>
   adminFetch<unknown>('/admin/integration/settings', { method: 'PUT', body: { stockManagedExternally } })
+
+/** Salva o anúncio inteiro (id = null cria): dados do anúncio em todas as cores + cores novas/juntadas/ordem */
+export const saveModelListing = (id: string | null, body: ListingPayload) =>
+  adminFetch<ProductGroup>(id ? `/admin/product-groups/${id}/listing` : '/admin/product-groups/listing', {
+    method: id ? 'PUT' : 'POST',
+    body,
+  })

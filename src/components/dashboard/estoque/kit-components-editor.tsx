@@ -116,7 +116,7 @@ export function KitComponentsEditor({
                       aria-checked={r.mode === mode}
                       onClick={() => update(r.key, { mode })}
                       disabled={mode === 'choice' && groups.length === 0}
-                      title={mode === 'choice' && groups.length === 0 ? 'Crie um modelo primeiro (Estoque › Modelos e cores)' : undefined}
+                      title={mode === 'choice' && groups.length === 0 ? 'Crie um modelo primeiro (Estoque › Anúncios com cores)' : undefined}
                       className={cn(
                         'h-8 cursor-pointer rounded-full px-3 text-[12px] font-medium disabled:cursor-not-allowed disabled:opacity-40',
                         r.mode === mode ? 'bg-noite-900 text-leite' : 'text-tinta hover:bg-linho',

@@ -7,11 +7,11 @@ import {
   listAllProducts,
   listProductGroups,
   saveKitComposition,
-  saveProductGroup,
+  saveModelListing,
   updateProduct,
 } from '@/lib/api/admin'
 import { ApiError } from '@/lib/api/http'
-import type { KitComponentInput } from '@/lib/api/types'
+import type { KitComponentInput, ListingPayload } from '@/lib/api/types'
 import { reviewModel } from '@/lib/model-review'
 
 export type StructureResult = { ok: true; id?: string } | { ok: false; error: string; fields?: Record<string, string> }
@@ -30,17 +30,23 @@ function failure(err: unknown, fallback: string): StructureResult {
   return { ok: false, error: fallback }
 }
 
-/** Cria (id = null) ou edita um modelo: nome + cores (produtos). */
-export async function saveGroupAction(id: string | null, name: string, productIds: string[]): Promise<StructureResult> {
-  if ((id && !UUID_RE.test(id)) || productIds.some((p) => !UUID_RE.test(p))) return { ok: false, error: 'Dados inválidos.' }
-  if (!name.trim()) return { ok: false, error: 'Dê um nome ao modelo.', fields: { name: 'Dê um nome ao modelo' } }
-  if (productIds.length === 0) return { ok: false, error: 'Marque pelo menos uma cor.' }
+/** Anúncio com cores: um salvamento para o anúncio inteiro (id = null cria um novo). */
+export async function saveListingAction(id: string | null, payload: ListingPayload): Promise<StructureResult> {
+  if (id && !UUID_RE.test(id)) return { ok: false, error: 'Anúncio inválido.' }
+  if (payload.variants.some((v) => v.productId && !UUID_RE.test(v.productId))) return { ok: false, error: 'Dados inválidos.' }
   try {
-    const group = await saveProductGroup(id, { name: name.trim(), productIds })
+    const group = await saveModelListing(id, payload)
     refreshCatalog()
     return { ok: true, id: group.id }
   } catch (err) {
-    return failure(err, 'Não foi possível salvar o modelo.')
+    unstable_rethrow(err)
+    if (err instanceof ApiError) {
+      // Mensagem geral: a primeira do campo, com o número da cor quando for de uma cor ("variants.2.sku")
+      const [key, msg] = Object.entries(err.fields ?? {})[0] ?? []
+      const row = key?.match(/^variants\.(\d+)\./)
+      return { ok: false, error: msg ? (row ? `Cor ${Number(row[1]) + 1}: ${msg}` : msg) : err.message, fields: err.fields }
+    }
+    return { ok: false, error: 'Não foi possível salvar o anúncio.' }
   }
 }
 

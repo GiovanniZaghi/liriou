@@ -31,7 +31,7 @@ export default async function ConferirModeloPage({ params }: { params: Params })
         description={`${review.colors.length} cores · ${review.live} na vitrine · ${review.ready} prontas para publicar`}
         breadcrumb={[
           { href: '/dashboard/estoque', label: 'Estoque' },
-          { href: '/dashboard/estoque/modelos', label: 'Modelos e cores' },
+          { href: '/dashboard/estoque/modelos', label: 'Anúncios com cores' },
         ]}
         actions={
           <ModelReviewActions groupId={group.id} toStandardize={review.toStandardize.length} toPublish={review.toPublish.length} />

@@ -7,7 +7,7 @@ import { listAllProducts, listProductGroups } from '@/lib/api/admin'
 import { suggestModels } from '@/lib/model-suggestions'
 import { reviewModel } from '@/lib/model-review'
 
-export const metadata: Metadata = { title: 'Modelos e cores · Estoque' }
+export const metadata: Metadata = { title: 'Anúncios com cores · Estoque' }
 export const dynamic = 'force-dynamic'
 
 export default async function ModelosPage() {
@@ -19,8 +19,8 @@ export default async function ModelosPage() {
   return (
     <main className={pageShell}>
       <PageHeader
-        title="Modelos e cores"
-        description="Junte as cores de um mesmo produto num card só na vitrine, com seletor de cor. Estoque, preço e foto continuam por cor."
+        title="Anúncios com cores"
+        description="Um anúncio por produto, com todas as cores: nome, descrição, preço e medidas são editados uma vez só. Cada cor tem foto, SKU e estoque próprios."
         breadcrumb={[{ href: '/dashboard/estoque', label: 'Estoque' }]}
         actions={
           <>
@@ -29,7 +29,7 @@ export default async function ModelosPage() {
               <FileSpreadsheet className="size-4" aria-hidden /> Exportar p/ Mercado Livre
             </a>
             <Link href="/dashboard/estoque/modelos/novo" className={dashBtn.primary}>
-              <Plus className="size-4" aria-hidden /> Novo modelo
+              <Plus className="size-4" aria-hidden /> Novo anúncio com cores
             </Link>
           </>
         }
@@ -63,7 +63,7 @@ export default async function ModelosPage() {
 
       {groups.length === 0 ? (
         <div className="rounded-[20px] border border-linho bg-white px-6 py-14 text-center text-[14px] text-musgo">
-          Nenhum modelo ainda. Cada cor aparece como um produto separado na vitrine.
+          Nenhum anúncio com cores ainda. Cada cor aparece como um anúncio separado na vitrine.
         </div>
       ) : (
         <ul className="grid gap-4 md:grid-cols-2">
@@ -90,7 +90,7 @@ export default async function ModelosPage() {
                       <ClipboardCheck className="size-3.5" aria-hidden /> Conferir e publicar
                     </Link>
                     <Link href={`/dashboard/estoque/modelos/${g.id}`} className={`${dashBtn.ghost} border border-linho`}>
-                      Editar cores
+                      Editar anúncio
                     </Link>
                   </div>
                 </div>

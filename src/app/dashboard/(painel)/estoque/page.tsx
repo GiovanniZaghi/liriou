@@ -9,7 +9,7 @@ import { FlashToast } from '@/components/dashboard/flash-toast'
 import { dashBtn, PageHeader, pageShell } from '@/components/dashboard/page-header'
 import { Pagination } from '@/components/dashboard/pagination'
 import { SynkStockNotice } from '@/components/dashboard/estoque/synk-stock-notice'
-import { getInventorySummary, isStockManagedExternally, listProducts, PRODUCTS_PAGE_SIZE } from '@/lib/api/admin'
+import { getInventorySummary, isStockManagedExternally, listProductGroups, listProducts, PRODUCTS_PAGE_SIZE } from '@/lib/api/admin'
 import type { ProductCategory, ProductFilters } from '@/lib/api/types'
 import { CATEGORY_OPTIONS } from '@/lib/products'
 
@@ -28,7 +28,14 @@ export default async function EstoquePage({ searchParams }: { searchParams: Sear
     page: Math.max(1, Number(params.page) || 1),
   }
 
-  const [summary, products, stockLocked] = await Promise.all([getInventorySummary(), listProducts(filters), isStockManagedExternally()])
+  const [summary, products, stockLocked, groups] = await Promise.all([
+    getInventorySummary(),
+    listProducts(filters),
+    isStockManagedExternally(),
+    listProductGroups(),
+  ])
+  // Anúncio (com cores) de cada produto, para o link na tabela
+  const listingOf = Object.fromEntries(groups.flatMap((g) => g.productIds.map((pid) => [pid, { id: g.id, name: g.name }])))
 
   return (
     <main className={pageShell}>
@@ -44,7 +51,7 @@ export default async function EstoquePage({ searchParams }: { searchParams: Sear
               <FileSpreadsheet className="size-4" aria-hidden /> Exportar p/ Mercado Livre
             </a>
             <Link href="/dashboard/estoque/modelos" className={dashBtn.outline}>
-              <Palette className="size-4" aria-hidden /> Modelos e cores
+              <Palette className="size-4" aria-hidden /> Anúncios com cores
             </Link>
             <Link href="/dashboard/estoque/novo" className={dashBtn.primary}>
               <Plus className="size-4" aria-hidden /> Novo produto
@@ -71,7 +78,7 @@ export default async function EstoquePage({ searchParams }: { searchParams: Sear
           </div>
           <ProductsFilters filters={filters} />
         </div>
-        <ProductsTable rows={products.data} stockLocked={stockLocked} />
+        <ProductsTable rows={products.data} stockLocked={stockLocked} listingOf={listingOf} />
         <Pagination
           basePath="/dashboard/estoque"
           query={{ q: filters.q, categoria: filters.category, vitrine: filters.status, baixo: filters.lowStock ? '1' : undefined }}

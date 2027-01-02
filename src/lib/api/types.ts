@@ -748,3 +748,35 @@ export interface IntegrationOverview {
   recent: WebhookDelivery[]
   keys: IntegrationApiKey[]
 }
+
+// ─── Anúncio com cores (modelo editado de uma vez) ────────────────────────────
+
+export interface ListingVariantInput {
+  /** Cor que já existe; sem id = cor nova */
+  productId?: string
+  colorName: string
+  colorHex: string | null
+  sku: string
+  imageUrl: string
+  hoverImageUrl: string | null
+  gallery: string[]
+  isActive: boolean
+  /** Só em cor nova, com o estoque no painel */
+  initialStock?: number
+}
+
+/** Dados do anúncio (valem para todas as cores) + as cores na ordem do seletor */
+export interface ListingPayload {
+  name: string
+  description: string
+  category: ProductCategory
+  price: number
+  compareAtPrice: number | null
+  badge: string | null
+  minStock: number
+  weightGrams: number
+  lengthCm: number
+  widthCm: number
+  heightCm: number
+  variants: ListingVariantInput[]
+}
