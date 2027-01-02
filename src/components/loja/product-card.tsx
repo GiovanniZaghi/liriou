@@ -14,11 +14,14 @@ export function ProductCard({
   family,
   initial,
   index,
+  titleByColor = false,
 }: {
   family: ProductFamily
   /** Cor mostrada primeiro (padrão: a primeira disponível) */
   initial?: CatalogProduct
   index: number
+  /** Título = nome da cor escolhida ("Xodozinho Azul") em vez do nome do anúncio (vitrine: um card por cor) */
+  titleByColor?: boolean
 }) {
   const { openDialog, addToCart, settings } = useStore()
   const [selectedId, setSelectedId] = useState((initial ?? preferredVariant(family.variants)).id)
@@ -30,7 +33,7 @@ export function ProductCard({
       data-reveal
       style={{ '--i': index } as React.CSSProperties}
       product={product}
-      title={family.name}
+      title={titleByColor ? product.name : family.name}
       swatches={family.variants.map((v) => ({ id: v.id, label: variantLabel(v), colorHex: v.colorHex, inStock: v.inStock }))}
       selectedId={product.id}
       onSelect={setSelectedId}

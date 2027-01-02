@@ -1,5 +1,5 @@
 import type { CatalogProduct, ProductCategory } from './api/types'
-import { groupIntoFamilies, preferredVariant, type ProductFamily } from './families'
+import { groupIntoFamilies, type ProductFamily } from './families'
 import { CATEGORY_OPTIONS } from './products'
 
 export const VITRINE_PAGE_SIZE = 24
@@ -102,9 +102,9 @@ export function productTone(p: Pick<CatalogProduct, 'name' | 'colorName' | 'colo
   return toneFromHex(p.colorHex)
 }
 
-/** Card da vitrine depois dos filtros: a família + a cor que aparece primeiro (a que bateu com o filtro). */
+/** Card da vitrine: uma cor (produto) com as outras cores do mesmo anúncio no seletor. */
 export interface VitrineCard extends ProductFamily {
-  /** Cor mostrada ao abrir (ex.: com filtro "verde", a primeira cor verde do modelo) */
+  /** A cor deste card: capa, nome e preço começam nela */
   initial: CatalogProduct
 }
 
@@ -119,25 +119,21 @@ function matches(p: CatalogProduct, f: VitrineFilters, terms: string[]) {
 }
 
 /**
- * Filtra e ordena a vitrine por card (modelo): o card aparece se alguma cor passar nos filtros.
- * A ordem "destaques" é a definida no dashboard (já vem assim da API).
+ * Um card por produto (cada cor do anúncio aparece como card próprio, com a foto e o nome dela) e, no card,
+ * o seletor com todas as cores do anúncio. A ordem "destaques" é a definida no dashboard (já vem assim da API).
  */
 export function applyVitrineFilters(products: CatalogProduct[], f: VitrineFilters) {
   const terms = normalize(f.q).split(/\s+/).filter(Boolean)
-  const cards: VitrineCard[] = groupIntoFamilies(products).flatMap((family) => {
-    const hits = family.variants.filter((v) => matches(v, f, terms))
-    return hits.length ? [{ ...family, initial: preferredVariant(hits) }] : []
-  })
+  const cards: VitrineCard[] = groupIntoFamilies(products).flatMap((family) =>
+    family.variants.filter((v) => matches(v, f, terms)).map((v) => ({ ...family, initial: v })),
+  )
 
   const sorted = [...cards]
   if (f.sort === 'menor-preco') sorted.sort((a, b) => a.initial.price - b.initial.price)
   if (f.sort === 'maior-preco') sorted.sort((a, b) => b.initial.price - a.initial.price)
-  if (f.sort === 'novidades') {
-    const newest = (c: VitrineCard) => c.variants.reduce((m, v) => ((v.createdAt ?? '') > m ? (v.createdAt ?? '') : m), '')
-    sorted.sort((a, b) => newest(b).localeCompare(newest(a)))
-  }
-  if (f.sort === 'a-z') sorted.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
-  // Esgotados (todas as cores) vão para o fim, mantendo a ordem escolhida entre eles
+  if (f.sort === 'novidades') sorted.sort((a, b) => (b.initial.createdAt ?? '').localeCompare(a.initial.createdAt ?? ''))
+  if (f.sort === 'a-z') sorted.sort((a, b) => a.initial.name.localeCompare(b.initial.name, 'pt-BR'))
+  // Cores esgotadas vão para o fim, mantendo a ordem escolhida entre elas
   sorted.sort((a, b) => Number(b.initial.inStock) - Number(a.initial.inStock))
 
   const totalPages = Math.max(1, Math.ceil(sorted.length / VITRINE_PAGE_SIZE))
